@@ -78,6 +78,23 @@ const esc = (text) => {
 };
 
 /**
+ * Put a language string into an element.
+ *
+ * @param {HTMLElement} element
+ * @param {String} key
+ * @param {*} param
+ * @param {Boolean} reveal Unhide the element as well.
+ * @returns {Promise}
+ */
+const showString = (element, key, param, reveal) => getString(key, 'local_emailstudents', param).then((s) => {
+    element.textContent = s;
+    if (reveal) {
+        element.hidden = false;
+    }
+    return s;
+}).catch(() => null);
+
+/**
  * Refresh the summary panel.
  *
  * @param {HTMLFormElement} form
@@ -108,10 +125,7 @@ const refresh = (form, courseid) => {
         const more = document.querySelector('[data-lbe-more]');
         if (more) {
             if (result.more > 0) {
-                getString('andmore', 'local_emailstudents', result.more.toLocaleString()).then((s) => {
-                    more.textContent = s;
-                    return s;
-                }).catch(() => null);
+                showString(more, 'andmore', result.more.toLocaleString(), false);
             } else {
                 more.textContent = '';
             }
@@ -119,17 +133,9 @@ const refresh = (form, courseid) => {
         const warning = document.querySelector('[data-lbe-warning]');
         if (warning) {
             if (result.count === 0) {
-                getString('norecipients', 'local_emailstudents').then((s) => {
-                    warning.textContent = s;
-                    warning.hidden = false;
-                    return s;
-                }).catch(() => null);
+                showString(warning, 'norecipients', undefined, true);
             } else if (result.overlimit) {
-                getString('toomanyrecipients', 'local_emailstudents', {count: result.count, max: result.limit}).then((s) => {
-                    warning.textContent = s;
-                    warning.hidden = false;
-                    return s;
-                }).catch(() => null);
+                showString(warning, 'toomanyrecipients', {count: result.count, max: result.limit}, true);
             } else {
                 warning.hidden = true;
             }

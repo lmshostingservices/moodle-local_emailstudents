@@ -3,6 +3,7 @@
 ## 1.0.2 - 2026-12-05
 
 - Moodle's code checker now passes with no errors or warnings: formatting tidied, long lines wrapped and language strings sorted into the order Moodle expects (no text changed). No change to what teachers or students see.
+- Moodle's JavaScript and CSS checks now pass: the recipient summary no longer nests promises, and the few CSS rules that must override Moodle's own utility classes are marked as deliberate. No visual change.
 - Moodle Plugin CI on GitHub now runs on Moodle 4.5, 5.2 and 5.3 with PostgreSQL and MariaDB.
 - Nothing to do after upgrading.
 

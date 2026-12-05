@@ -2,7 +2,7 @@
 
 .lbe-page {
     --lbe-bg: #f7f8fa;
-    --lbe-card: #ffffff;
+    --lbe-card: #fff;
     --lbe-line: #eceef2;
     --lbe-line-strong: #e1e4ea;
     --lbe-text: #111827;
@@ -388,7 +388,7 @@
 .lbe-page .lbe-form fieldset.collapsible > div:not(.fcontainer) {
     padding: 14px 0 12px;
     border-bottom: 1px solid var(--lbe-line);
-    margin-bottom: 20px !important;
+    margin-bottom: 20px !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form fieldset .ftoggler {
@@ -398,7 +398,7 @@
 
 .lbe-page .lbe-form .ftoggler .btn-icon,
 .lbe-page .lbe-form .ftoggler .icons-collapse-expand {
-    display: none !important;
+    display: none !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .ftoggler h3,
@@ -409,8 +409,8 @@
     font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--lbe-text) !important;
-    text-decoration: none !important;
+    color: var(--lbe-text) !important; /* stylelint-disable-line declaration-no-important */
+    text-decoration: none !important; /* stylelint-disable-line declaration-no-important */
     margin: 0;
     pointer-events: none;
 }
@@ -455,7 +455,7 @@
 }
 
 .lbe-page .lbe-form fieldset.collapsed .fcontainer {
-    display: block !important;
+    display: block !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .fitem {
@@ -508,24 +508,24 @@
 .lbe-page .lbe-form .btn-link .icon,
 .lbe-page .lbe-form a[data-bs-toggle="popover"] .icon,
 .lbe-page .lbe-form a[data-toggle="popover"] .icon {
-    color: #c3c7cf !important;
+    color: #c3c7cf !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .btn-link:hover .icon {
-    color: var(--lbe-accent) !important;
+    color: var(--lbe-accent) !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .form-autocomplete-selection .badge,
 .lbe-page .lbe-form .form-autocomplete-selection [role="option"] {
-    background: var(--lbe-accent-soft) !important;
-    color: var(--lbe-accent-ink) !important;
+    background: var(--lbe-accent-soft) !important; /* stylelint-disable-line declaration-no-important */
+    color: var(--lbe-accent-ink) !important; /* stylelint-disable-line declaration-no-important */
     border: 0;
     border-radius: 999px;
     padding: 6px 10px;
     font-weight: 600;
     font-size: 0.8rem;
     margin: 0 6px 6px 0;
-    box-shadow: none !important;
+    box-shadow: none !important; /* stylelint-disable-line declaration-no-important */
     outline: 0;
 }
 
@@ -557,14 +557,14 @@
 
 .lbe-page .lbe-form .editor_atto_wrap,
 .lbe-page .lbe-form .tox-tinymce {
-    border: 1px solid var(--lbe-line-strong) !important;
-    border-radius: 12px !important;
+    border: 1px solid var(--lbe-line-strong) !important; /* stylelint-disable-line declaration-no-important */
+    border-radius: 12px !important; /* stylelint-disable-line declaration-no-important */
     overflow: hidden;
 }
 
 .lbe-page .lbe-form .tox .tox-editor-header {
-    box-shadow: none !important;
-    border-bottom: 1px solid var(--lbe-line) !important;
+    box-shadow: none !important; /* stylelint-disable-line declaration-no-important */
+    border-bottom: 1px solid var(--lbe-line) !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .filemanager,
@@ -615,9 +615,9 @@
 
 .lbe-page .lbe-form .btn-primary,
 .lbe-btn-primary {
-    background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%) !important;
-    border: 0 !important;
-    color: #fff !important;
+    background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%) !important; /* stylelint-disable-line declaration-no-important */
+    border: 0 !important; /* stylelint-disable-line declaration-no-important */
+    color: #fff !important; /* stylelint-disable-line declaration-no-important */
     box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24);
 }
 
@@ -628,13 +628,13 @@
 }
 
 .lbe-page .lbe-form .btn-secondary {
-    background: #fff !important;
-    color: #374151 !important;
-    border: 1px solid var(--lbe-line-strong) !important;
+    background: #fff !important; /* stylelint-disable-line declaration-no-important */
+    color: #374151 !important; /* stylelint-disable-line declaration-no-important */
+    border: 1px solid var(--lbe-line-strong) !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form .btn-secondary:hover {
-    background: #f9fafb !important;
+    background: #f9fafb !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form [data-lbe-send]::before {
@@ -1295,7 +1295,7 @@
 
 .lbe-page .lbe-form [data-groupname="replygroup"] .fitem,
 .lbe-page .lbe-form [data-groupname="buttonar"] .fitem {
-    margin: 0 !important;
+    margin: 0 !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form [data-groupname="buttonar"] .d-flex {
@@ -1303,7 +1303,7 @@
 }
 
 .lbe-page .lbe-form [data-groupname="buttonar"] .btn {
-    margin: 0 !important;
+    margin: 0 !important; /* stylelint-disable-line declaration-no-important */
 }
 
 /* Tag groups. */
@@ -1330,7 +1330,7 @@
 .lbe-page .lbe-form [data-groupname="progressgroup"] .fitem,
 .lbe-page .lbe-form [data-groupname="gradegroup"] .fitem,
 .lbe-page .lbe-form [data-groupname="profilegroup"] .fitem {
-    margin: 0 !important;
+    margin: 0 !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .lbe-page .lbe-form #id_progress,
