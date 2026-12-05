@@ -73,7 +73,8 @@ class search_groups extends external_api {
             $course = get_course($courseid);
             $out = [];
             foreach ($groups as $g) {
-                if ($query === '' || \core_text::strpos(\core_text::strtolower($g->name), \core_text::strtolower($query)) !== false) {
+                $match = \core_text::strpos(\core_text::strtolower($g->name), \core_text::strtolower($query));
+                if ($query === '' || $match !== false) {
                     $out[] = ['id' => $g->id, 'name' => format_string($g->name, true, ['context' => $context]),
                         'coursename' => format_string($course->shortname, true, ['context' => $context])];
                 }
@@ -89,12 +90,16 @@ class search_groups extends external_api {
         $like2 = $DB->sql_like('c.shortname', ':q2', false);
         $like3 = $DB->sql_like('c.fullname', ':q3', false);
         $q = '%' . $DB->sql_like_escape($query) . '%';
-        $records = $DB->get_records_sql("SELECT g.id, g.name, c.shortname
+        $records = $DB->get_records_sql(
+            "SELECT g.id, g.name, c.shortname
                                            FROM {groups} g
                                            JOIN {course} c ON c.id = g.courseid
                                           WHERE ($like1 OR $like2 OR $like3)
                                        ORDER BY c.shortname, g.name",
-            ['q1' => $q, 'q2' => $q, 'q3' => $q], 0, 100);
+            ['q1' => $q, 'q2' => $q, 'q3' => $q],
+            0,
+            100
+        );
         $out = [];
         foreach ($records as $r) {
             $out[] = ['id' => $r->id, 'name' => format_string($r->name), 'coursename' => format_string($r->shortname)];

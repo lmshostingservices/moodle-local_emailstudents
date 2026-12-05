@@ -356,15 +356,20 @@ class helper {
         global $CFG, $OUTPUT;
         $link = '';
         if (has_capability('moodle/site:config', context_system::instance())) {
-            $link = ' ' . \html_writer::link(new \moodle_url('/admin/settings.php', ['section' => 'outgoingmailconfig']),
-                get_string('outgoingmailconfig', 'core_admin'));
+            $link = ' ' . \html_writer::link(
+                new \moodle_url('/admin/settings.php', ['section' => 'outgoingmailconfig']),
+                get_string('outgoingmailconfig', 'core_admin')
+            );
         }
         if (!empty($CFG->noemailever)) {
             return $OUTPUT->notification(get_string('mailstatus_disabled', 'local_emailstudents') . $link, 'error');
         }
         if (!empty($CFG->divertallemailsto)) {
-            return $OUTPUT->notification(get_string('mailstatus_diverted', 'local_emailstudents',
-                s($CFG->divertallemailsto)) . $link, 'warning');
+            return $OUTPUT->notification(get_string(
+                'mailstatus_diverted',
+                'local_emailstudents',
+                s($CFG->divertallemailsto)
+            ) . $link, 'warning');
         }
         if (empty($CFG->smtphosts)) {
             return $OUTPUT->notification(get_string('mailstatus_phpmail', 'local_emailstudents') . $link, 'warning');
@@ -433,7 +438,9 @@ class helper {
     public static function refresh_counts(int $messageid): stdClass {
         global $DB;
         $counts = $DB->get_records_sql_menu(
-            'SELECT status, COUNT(1) FROM {local_emailstudents_rcpt} WHERE messageid = ? GROUP BY status', [$messageid]);
+            'SELECT status, COUNT(1) FROM {local_emailstudents_rcpt} WHERE messageid = ? GROUP BY status',
+            [$messageid]
+        );
         $message = $DB->get_record('local_emailstudents_msg', ['id' => $messageid], '*', MUST_EXIST);
         $message->sentcount = (int) ($counts[self::RCPT_SENT] ?? 0);
         $message->failcount = (int) ($counts[self::RCPT_FAILED] ?? 0) + (int) ($counts[self::RCPT_SKIPPED] ?? 0);

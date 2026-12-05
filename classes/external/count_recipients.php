@@ -43,7 +43,8 @@ class count_recipients extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course the sender works in (0 = site)', VALUE_DEFAULT, 0),
-            'filters' => new external_value(PARAM_RAW, 'JSON encoded filter values'), // pipeline-ignore: PARAM_RAW — JSON is decoded then normalised by recipients before use.
+            // JSON is decoded, then normalised by the recipients class before use.
+            'filters' => new external_value(PARAM_RAW, 'JSON encoded filter values'), // ... pipeline-ignore: PARAM_RAW JSON.
         ]);
     }
 

@@ -52,7 +52,8 @@ class message_queued extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '$this->userid' queued a student email to {$this->other['total']} recipient(s) (message id '$this->objectid').";
+        return "The user with id '$this->userid' queued a student email to {$this->other['total']} recipient(s) " .
+            "(message id '$this->objectid').";
     }
 
     /**

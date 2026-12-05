@@ -62,12 +62,16 @@ class search_assignments extends external_api {
         $like1 = $DB->sql_like('a.name', ':q1', false);
         $like2 = $DB->sql_like('c.shortname', ':q2', false);
         $like3 = $DB->sql_like('c.fullname', ':q3', false);
-        $records = $DB->get_records_sql("SELECT a.id, a.name, c.shortname
+        $records = $DB->get_records_sql(
+            "SELECT a.id, a.name, c.shortname
                                            FROM {assign} a
                                            JOIN {course} c ON c.id = a.course
                                           WHERE ($like1 OR $like2 OR $like3)
                                        ORDER BY c.shortname, a.name",
-            ['q1' => $q, 'q2' => $q, 'q3' => $q], 0, 100);
+            ['q1' => $q, 'q2' => $q, 'q3' => $q],
+            0,
+            100
+        );
         $out = [];
         foreach ($records as $r) {
             $out[] = ['id' => $r->id, 'name' => format_string($r->name), 'coursename' => format_string($r->shortname)];

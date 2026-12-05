@@ -52,7 +52,8 @@ class message_sent extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '$this->userid' finished sending a student email: {$this->other['sent']} sent, {$this->other['failed']} failed (message id '$this->objectid').";
+        return "The user with id '$this->userid' finished sending a student email: " .
+            "{$this->other['sent']} sent, {$this->other['failed']} failed (message id '$this->objectid').";
     }
 
     /**

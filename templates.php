@@ -43,7 +43,10 @@ if ($courseid) {
     $PAGE->set_url($url);
     $PAGE->set_pagelayout('incourse');
     $PAGE->set_heading(format_string($course->fullname));
-    $PAGE->navbar->add(get_string('pluginname', 'local_emailstudents'), new moodle_url('/local/emailstudents/compose.php', $params));
+    $PAGE->navbar->add(
+        get_string('pluginname', 'local_emailstudents'),
+        new moodle_url('/local/emailstudents/compose.php', $params)
+    );
     $PAGE->navbar->add(get_string('tab_templates', 'local_emailstudents'));
 } else {
     require_login();
@@ -69,8 +72,12 @@ if (($delete || ($id && $share >= 0)) && confirm_sesskey()) {
     }
 }
 
-$records = $DB->get_records_select('local_emailstudents_tpl', 'starter = 1 OR shared = 1 OR userid = ?', [$USER->id],
-    'starter ASC, timemodified DESC');
+$records = $DB->get_records_select(
+    'local_emailstudents_tpl',
+    'starter = 1 OR shared = 1 OR userid = ?',
+    [$USER->id],
+    'starter ASC, timemodified DESC'
+);
 $owners = [];
 if ($records) {
     $ownerids = array_filter(array_unique(array_column($records, 'userid')));
@@ -82,13 +89,20 @@ if ($records) {
 
 echo $OUTPUT->header();
 echo html_writer::start_div('lbe-app');
-echo ui::hero(get_string('pluginname', 'local_emailstudents'), get_string('herosub_templates', 'local_emailstudents'),
-    'templates', $courseid);
+echo ui::hero(
+    get_string('pluginname', 'local_emailstudents'),
+    get_string('herosub_templates', 'local_emailstudents'),
+    'templates',
+    $courseid
+);
 
 $cards = '';
 foreach ($records as $t) {
-    $use = html_writer::link(new moodle_url('/local/emailstudents/compose.php', $params + ['template' => $t->id]),
-        ui::icon('pen-nib') . get_string('usetemplate', 'local_emailstudents'), ['class' => 'lbe-btn lbe-btn-primary lbe-btn-sm']);
+    $use = html_writer::link(
+        new moodle_url('/local/emailstudents/compose.php', $params + ['template' => $t->id]),
+        ui::icon('pen-nib') . get_string('usetemplate', 'local_emailstudents'),
+        ['class' => 'lbe-btn lbe-btn-primary lbe-btn-sm']
+    );
     $actions = $use;
     if (templates::can_manage($t, $USER->id) && !$t->starter) {
         if ($canshare) {
@@ -96,13 +110,18 @@ foreach ($records as $t) {
                 'sesskey' => sesskey()]), ui::icon($t->shared ? 'lock' : 'share-nodes') .
                 get_string($t->shared ? 'unshare' : 'share', 'local_emailstudents'), ['class' => 'lbe-btn lbe-btn-sm']);
         }
-        $actions .= html_writer::link(new moodle_url($url, ['delete' => $t->id, 'sesskey' => sesskey()]),
-            ui::icon('trash-can'), ['class' => 'lbe-btn lbe-btn-sm lbe-btn-danger', 'title' => get_string('delete'),
-            'aria-label' => get_string('delete')]);
+        $actions .= html_writer::link(
+            new moodle_url($url, ['delete' => $t->id, 'sesskey' => sesskey()]),
+            ui::icon('trash-can'),
+            ['class' => 'lbe-btn lbe-btn-sm lbe-btn-danger', 'title' => get_string('delete'),
+            'aria-label' => get_string('delete')]
+        );
     }
     if ($t->starter) {
-        $badge = html_writer::span(ui::icon('wand-magic-sparkles') . get_string('tplgroup_starter', 'local_emailstudents'),
-            'lbe-pill is-scheduled');
+        $badge = html_writer::span(
+            ui::icon('wand-magic-sparkles') . get_string('tplgroup_starter', 'local_emailstudents'),
+            'lbe-pill is-scheduled'
+        );
     } else if ($t->userid == $USER->id) {
         $badge = html_writer::span(ui::icon($t->shared ? 'share-nodes' : 'lock') .
             get_string($t->shared ? 'tplshared' : 'tplprivate', 'local_emailstudents'), 'lbe-pill is-cancelled');
@@ -117,7 +136,8 @@ foreach ($records as $t) {
         html_writer::div(s($t->subject), 'lbe-tpl-subject') .
         html_writer::div(s($excerpt), 'lbe-tpl-excerpt') .
         html_writer::div($actions, 'lbe-tpl-actions'),
-        'lbe-card lbe-tpl');
+        'lbe-card lbe-tpl'
+    );
 }
 echo html_writer::div($cards, 'lbe-tpl-grid');
 

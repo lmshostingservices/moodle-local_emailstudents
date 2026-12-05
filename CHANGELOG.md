@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 - 2026-12-05
+
+- Moodle's code checker now passes with no errors or warnings: formatting tidied, long lines wrapped and language strings sorted into the order Moodle expects (no text changed). No change to what teachers or students see.
+- Moodle Plugin CI on GitHub now runs on Moodle 4.5, 5.2 and 5.3 with PostgreSQL and MariaDB.
+- Nothing to do after upgrading.
+
 ## 1.0.1 - 2026-10-31
 
 - Prepare the initial Email Students release for distribution, with GPL licensing, third-party-library declaration and release metadata.

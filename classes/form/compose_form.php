@@ -139,8 +139,12 @@ class compose_form extends \moodleform {
             'noselectionstring' => get_string('anycohort', 'local_emailstudents'),
         ]);
 
-        $mform->addElement('select', 'lastaccess', get_string('lastaccessfilter', 'local_emailstudents'),
-            helper::lastaccess_options());
+        $mform->addElement(
+            'select',
+            'lastaccess',
+            get_string('lastaccessfilter', 'local_emailstudents'),
+            helper::lastaccess_options()
+        );
         $mform->addHelpButton('lastaccess', 'lastaccessfilter', 'local_emailstudents');
 
         // Refine: progress, completion, grades, activity and profile.
@@ -194,8 +198,10 @@ class compose_form extends \moodleform {
             }
         } else if ($selectedassign) {
             [$insql, $inparams] = $DB->get_in_or_equal($selectedassign);
-            foreach ($DB->get_records_sql("SELECT a.id, a.name, c.shortname FROM {assign} a JOIN {course} c ON c.id = a.course
-                                            WHERE a.id $insql", $inparams) as $a) {
+            foreach (
+                $DB->get_records_sql("SELECT a.id, a.name, c.shortname FROM {assign} a JOIN {course} c ON c.id = a.course
+                                            WHERE a.id $insql", $inparams) as $a
+            ) {
                 $assignoptions[$a->id] = format_string($a->shortname) . ': ' . format_string($a->name);
             }
         }
@@ -230,8 +236,10 @@ class compose_form extends \moodleform {
         $mform->addHelpButton('profilegroup', 'profilefilter', 'local_emailstudents');
 
         if ($sitelevel) {
-            foreach (['completion', 'completedfrom', 'completedto', 'progressgroup', 'gradegroup', 'courseinactive',
-                    'enrolwindow', 'assignments', 'enrolmethods'] as $el) {
+            foreach (
+                ['completion', 'completedfrom', 'completedto', 'progressgroup', 'gradegroup', 'courseinactive',
+                    'enrolwindow', 'assignments', 'enrolmethods'] as $el
+            ) {
                 if ($mform->elementExists($el)) {
                     $mform->hideIf($el, 'audience', 'eq', recipients::AUDIENCE_ALL);
                 }
@@ -252,8 +260,13 @@ class compose_form extends \moodleform {
                     $options[$id] = $group . ' · ' . $name;
                 }
             }
-            $mform->addElement('select', 'templateid', get_string('starttemplate', 'local_emailstudents'), $options,
-                ['data-lbe-template' => 1]);
+            $mform->addElement(
+                'select',
+                'templateid',
+                get_string('starttemplate', 'local_emailstudents'),
+                $options,
+                ['data-lbe-template' => 1]
+            );
             $mform->addHelpButton('templateid', 'starttemplate', 'local_emailstudents');
         }
 
@@ -283,13 +296,23 @@ class compose_form extends \moodleform {
         $mform->addRule('subject', null, 'required', null, 'client');
         $mform->addRule('subject', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
 
-        $mform->addElement('editor', 'body_editor', get_string('body', 'local_emailstudents'), ['rows' => 16],
-            $this->_customdata['editoroptions']);
+        $mform->addElement(
+            'editor',
+            'body_editor',
+            get_string('body', 'local_emailstudents'),
+            ['rows' => 16],
+            $this->_customdata['editoroptions']
+        );
         $mform->setType('body_editor', PARAM_CLEANHTML);
         $mform->addRule('body_editor', null, 'required', null, 'client');
 
-        $mform->addElement('filemanager', 'attachments', get_string('attachments', 'local_emailstudents'), null,
-            $this->_customdata['attachoptions']);
+        $mform->addElement(
+            'filemanager',
+            'attachments',
+            get_string('attachments', 'local_emailstudents'),
+            null,
+            $this->_customdata['attachoptions']
+        );
         $mform->addHelpButton('attachments', 'attachments', 'local_emailstudents');
 
         $mform->addElement('select', 'attachmode', get_string('attachmode', 'local_emailstudents'), [
@@ -303,24 +326,46 @@ class compose_form extends \moodleform {
         $mform->addElement('header', 'hdrdelivery', get_string('step_delivery', 'local_emailstudents'));
         $mform->setExpanded('hdrdelivery', true);
 
-        $mform->addElement('date_time_selector', 'timescheduled', get_string('schedule', 'local_emailstudents'),
-            ['optional' => true, 'step' => 5]);
+        $mform->addElement(
+            'date_time_selector',
+            'timescheduled',
+            get_string('schedule', 'local_emailstudents'),
+            ['optional' => true, 'step' => 5]
+        );
         $mform->addHelpButton('timescheduled', 'schedule', 'local_emailstudents');
 
-        $mform->addElement('advcheckbox', 'copytosender', get_string('copytosender', 'local_emailstudents'),
-            get_string('copytosender_desc', 'local_emailstudents'));
+        $mform->addElement(
+            'advcheckbox',
+            'copytosender',
+            get_string('copytosender', 'local_emailstudents'),
+            get_string('copytosender_desc', 'local_emailstudents')
+        );
         $mform->setDefault('copytosender', 1);
 
         $mform->addElement('hidden', 'confirmed', 0);
         $mform->setType('confirmed', PARAM_INT);
 
         $buttons = [];
-        $buttons[] = $mform->createElement('submit', 'submitbutton', get_string('sendnow', 'local_emailstudents'),
-            ['data-lbe-send' => 1]);
-        $buttons[] = $mform->createElement('submit', 'testbutton', get_string('sendtest', 'local_emailstudents'),
-            ['data-lbe-test' => 1], false);
-        $buttons[] = $mform->createElement('submit', 'savetemplate', get_string('saveastemplate', 'local_emailstudents'),
-            ['data-lbe-savetemplate' => 1], false);
+        $buttons[] = $mform->createElement(
+            'submit',
+            'submitbutton',
+            get_string('sendnow', 'local_emailstudents'),
+            ['data-lbe-send' => 1]
+        );
+        $buttons[] = $mform->createElement(
+            'submit',
+            'testbutton',
+            get_string('sendtest', 'local_emailstudents'),
+            ['data-lbe-test' => 1],
+            false
+        );
+        $buttons[] = $mform->createElement(
+            'submit',
+            'savetemplate',
+            get_string('saveastemplate', 'local_emailstudents'),
+            ['data-lbe-savetemplate' => 1],
+            false
+        );
         $buttons[] = $mform->createElement('cancel');
         $mform->addGroup($buttons, 'buttonar', '', [' '], false);
         $mform->registerNoSubmitButton('testbutton');
@@ -358,8 +403,11 @@ class compose_form extends \moodleform {
         if (!empty($data['attachments'])) {
             $info = file_get_draft_area_info($data['attachments']);
             if ($info['filesize'] > helper::max_attachment_bytes()) {
-                $errors['attachments'] = get_string('attachtoobig', 'local_emailstudents',
-                    display_size(helper::max_attachment_bytes()));
+                $errors['attachments'] = get_string(
+                    'attachtoobig',
+                    'local_emailstudents',
+                    display_size(helper::max_attachment_bytes())
+                );
             }
         }
 
@@ -369,8 +417,11 @@ class compose_form extends \moodleform {
         if ($count === 0) {
             $errors['lastaccess'] = get_string('norecipients', 'local_emailstudents');
         } else if ($max > 0 && $count > $max) {
-            $errors['lastaccess'] = get_string('toomanyrecipients', 'local_emailstudents',
-                (object) ['count' => $count, 'max' => $max]);
+            $errors['lastaccess'] = get_string(
+                'toomanyrecipients',
+                'local_emailstudents',
+                (object) ['count' => $count, 'max' => $max]
+            );
         }
 
         foreach (['progress' => 'progressgroup', 'grade' => 'gradegroup'] as $field => $group) {

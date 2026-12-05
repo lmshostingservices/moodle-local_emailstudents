@@ -106,8 +106,11 @@ class personaliser {
             'city' => $user->city ?? '',
             'institution' => $user->institution ?? '',
             'department' => $user->department ?? '',
-            'sitename' => format_string($SITE->fullname, true,
-                ['context' => \context_system::instance(), 'escape' => false]),
+            'sitename' => format_string(
+                $SITE->fullname,
+                true,
+                ['context' => \context_system::instance(), 'escape' => false]
+            ),
             'siteurl' => $CFG->wwwroot,
             'loginurl' => (new \moodle_url('/login/index.php'))->out(false),
             'sendername' => $this->sender ? fullname($this->sender) : '',
@@ -154,8 +157,11 @@ class personaliser {
                     ? round(($g->finalgrade - $g->grademin) * 100 / ($g->grademax - $g->grademin)) . '%' : '-';
             }
             if ($this->uses('completiondate')) {
-                $done = $DB->get_field('course_completions', 'timecompleted',
-                    ['userid' => $user->id, 'course' => $course->id]);
+                $done = $DB->get_field(
+                    'course_completions',
+                    'timecompleted',
+                    ['userid' => $user->id, 'course' => $course->id]
+                );
                 $v['completiondate'] = $done ? userdate($done, $date) : '';
             }
             if ($this->uses('groupname')) {
@@ -167,8 +173,11 @@ class personaliser {
         if ($this->uses('lastaccess') || $this->uses('daysinactive')) {
             $last = (int) ($user->lastaccess ?? 0);
             if ($course) {
-                $last = (int) $DB->get_field('user_lastaccess', 'timeaccess',
-                    ['userid' => $user->id, 'courseid' => $course->id]);
+                $last = (int) $DB->get_field(
+                    'user_lastaccess',
+                    'timeaccess',
+                    ['userid' => $user->id, 'courseid' => $course->id]
+                );
             }
             $v['lastaccess'] = $last ? userdate($last, $date) : get_string('never');
             $v['daysinactive'] = $last ? (string) floor((time() - $last) / DAYSECS) : get_string('never');

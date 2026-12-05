@@ -37,9 +37,8 @@ use core_privacy\local\request\writer;
  */
 class provider implements
     \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\plugin\provider,
-    \core_privacy\local\request\core_userlist_provider {
-
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describe stored data.
      *
@@ -82,16 +81,20 @@ class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
-        $list->add_from_sql('SELECT contextid FROM {local_emailstudents_msg} WHERE senderid = :userid',
-            ['userid' => $userid]);
+        $list->add_from_sql(
+            'SELECT contextid FROM {local_emailstudents_msg} WHERE senderid = :userid',
+            ['userid' => $userid]
+        );
         $list->add_from_sql('SELECT m.contextid
                                FROM {local_emailstudents_msg} m
                                JOIN {local_emailstudents_rcpt} r ON r.messageid = m.id
                               WHERE r.userid = :userid', ['userid' => $userid]);
-        $list->add_from_sql('SELECT ctx.id FROM {context} ctx
+        $list->add_from_sql(
+            'SELECT ctx.id FROM {context} ctx
                               WHERE ctx.contextlevel = :sys
                                 AND EXISTS (SELECT 1 FROM {local_emailstudents_tpl} t WHERE t.userid = :userid)',
-            ['sys' => CONTEXT_SYSTEM, 'userid' => $userid]);
+            ['sys' => CONTEXT_SYSTEM, 'userid' => $userid]
+        );
         return $list;
     }
 
@@ -102,8 +105,11 @@ class provider implements
      */
     public static function get_users_in_context(userlist $userlist) {
         $params = ['contextid' => $userlist->get_context()->id];
-        $userlist->add_from_sql('senderid', 'SELECT senderid FROM {local_emailstudents_msg} WHERE contextid = :contextid',
-            $params);
+        $userlist->add_from_sql(
+            'senderid',
+            'SELECT senderid FROM {local_emailstudents_msg} WHERE contextid = :contextid',
+            $params
+        );
         $userlist->add_from_sql('userid', 'SELECT r.userid
                                              FROM {local_emailstudents_rcpt} r
                                              JOIN {local_emailstudents_msg} m ON m.id = r.messageid
@@ -128,20 +134,35 @@ class provider implements
                 $out[] = [
                     'subject' => $m->subject,
                     'body' => writer::with_context($context)->rewrite_pluginfile_urls(
-                        [get_string('pluginname', 'local_emailstudents'), $m->id], 'local_emailstudents', 'body', $m->id, $m->body),
+                        [get_string('pluginname', 'local_emailstudents'), $m->id],
+                        'local_emailstudents',
+                        'body',
+                        $m->id,
+                        $m->body
+                    ),
                     'recipients' => $m->total,
                     'timecreated' => transform::datetime($m->timecreated),
                 ];
                 writer::with_context($context)->export_area_files(
-                    [get_string('pluginname', 'local_emailstudents'), $m->id], 'local_emailstudents', 'body', $m->id);
+                    [get_string('pluginname', 'local_emailstudents'), $m->id],
+                    'local_emailstudents',
+                    'body',
+                    $m->id
+                );
                 writer::with_context($context)->export_area_files(
-                    [get_string('pluginname', 'local_emailstudents'), $m->id], 'local_emailstudents', 'attachment', $m->id);
+                    [get_string('pluginname', 'local_emailstudents'), $m->id],
+                    'local_emailstudents',
+                    'attachment',
+                    $m->id
+                );
             }
-            $received = $DB->get_records_sql('SELECT r.id, m.subject, r.status, r.timesent
+            $received = $DB->get_records_sql(
+                'SELECT r.id, m.subject, r.status, r.timesent
                                                 FROM {local_emailstudents_rcpt} r
                                                 JOIN {local_emailstudents_msg} m ON m.id = r.messageid
                                                WHERE m.contextid = :contextid AND r.userid = :userid',
-                ['contextid' => $context->id, 'userid' => $userid]);
+                ['contextid' => $context->id, 'userid' => $userid]
+            );
             $in = [];
             foreach ($received as $r) {
                 $in[] = [
@@ -154,14 +175,21 @@ class provider implements
                 $tpls = $DB->get_records('local_emailstudents_tpl', ['userid' => $userid]);
                 foreach ($tpls as $t) {
                     writer::with_context($context)->export_data(
-                        [get_string('pluginname', 'local_emailstudents'), get_string('tab_templates', 'local_emailstudents'), $t->id],
+                        [
+                            get_string('pluginname', 'local_emailstudents'),
+                            get_string('tab_templates', 'local_emailstudents'),
+                            $t->id,
+                        ],
                         (object) ['name' => $t->name, 'subject' => $t->subject, 'body' => $t->body,
-                            'timecreated' => transform::datetime($t->timecreated)]);
+                        'timecreated' => transform::datetime($t->timecreated)]
+                    );
                 }
             }
             if ($out || $in) {
-                writer::with_context($context)->export_data([get_string('pluginname', 'local_emailstudents')],
-                    (object) ['sent' => $out, 'received' => $in]);
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_emailstudents')],
+                    (object) ['sent' => $out, 'received' => $in]
+                );
             }
         }
     }
@@ -196,8 +224,12 @@ class provider implements
                     \local_emailstudents\templates::delete($tid);
                 }
             }
-            $ids = $DB->get_fieldset_select('local_emailstudents_msg', 'id', 'contextid = ? AND senderid = ?',
-                [$context->id, $userid]);
+            $ids = $DB->get_fieldset_select(
+                'local_emailstudents_msg',
+                'id',
+                'contextid = ? AND senderid = ?',
+                [$context->id, $userid]
+            );
             self::delete_messages($context, $ids);
             $msgids = $DB->get_fieldset_select('local_emailstudents_msg', 'id', 'contextid = ?', [$context->id]);
             if ($msgids) {
@@ -226,8 +258,12 @@ class provider implements
                 \local_emailstudents\templates::delete($tid);
             }
         }
-        $ids = $DB->get_fieldset_select('local_emailstudents_msg', 'id', "contextid = :ctx AND senderid $usql",
-            ['ctx' => $context->id] + $uparams);
+        $ids = $DB->get_fieldset_select(
+            'local_emailstudents_msg',
+            'id',
+            "contextid = :ctx AND senderid $usql",
+            ['ctx' => $context->id] + $uparams
+        );
         self::delete_messages($context, $ids);
         $msgids = $DB->get_fieldset_select('local_emailstudents_msg', 'id', 'contextid = ?', [$context->id]);
         if ($msgids) {

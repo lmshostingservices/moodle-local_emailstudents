@@ -22,8 +22,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Add "Email students" to the course navigation (the course "More" menu).
  *
@@ -35,8 +33,10 @@ function local_emailstudents_extend_navigation_course(navigation_node $navigatio
     if ($course->id == SITEID) {
         return;
     }
-    if (!has_capability('local/emailstudents:sendcourse', $context)
-            && !has_capability('local/emailstudents:sendsite', context_system::instance())) {
+    if (
+        !has_capability('local/emailstudents:sendcourse', $context)
+            && !has_capability('local/emailstudents:sendsite', context_system::instance())
+    ) {
         return;
     }
     $navigation->add(

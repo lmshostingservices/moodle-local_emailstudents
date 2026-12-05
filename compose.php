@@ -84,22 +84,51 @@ if ($copyfrom) {
     }
     $selectedgroups = $filters['groups'] ?? [];
     $selectedassignments = $filters['assignments'] ?? [];
-    $data = file_prepare_standard_editor($data, 'body', $editoroptions, $sourcecontext, 'local_emailstudents',
-        helper::AREA_BODY, $source->id);
+    $data = file_prepare_standard_editor(
+        $data,
+        'body',
+        $editoroptions,
+        $sourcecontext,
+        'local_emailstudents',
+        helper::AREA_BODY,
+        $source->id
+    );
     $draftid = file_get_submitted_draft_itemid('attachments');
-    file_prepare_draft_area($draftid, $sourcecontext->id, 'local_emailstudents', helper::AREA_ATTACH, $source->id,
-        $attachoptions);
+    file_prepare_draft_area(
+        $draftid,
+        $sourcecontext->id,
+        'local_emailstudents',
+        helper::AREA_ATTACH,
+        $source->id,
+        $attachoptions
+    );
     $data->attachments = $draftid;
-} else if ($templateid && ($tpl = $DB->get_record('local_emailstudents_tpl', ['id' => $templateid]))
-        && ($tpl->starter || $tpl->shared || $tpl->userid == $USER->id)) {
+} else if (
+    $templateid && ($tpl = $DB->get_record('local_emailstudents_tpl', ['id' => $templateid]))
+        && ($tpl->starter || $tpl->shared || $tpl->userid == $USER->id)
+) {
     $data->subject = $tpl->subject;
     $data->body = $tpl->body;
     $data->bodyformat = $tpl->bodyformat;
-    $data = file_prepare_standard_editor($data, 'body', $editoroptions, context_system::instance(), 'local_emailstudents',
-        'template', $tpl->id);
+    $data = file_prepare_standard_editor(
+        $data,
+        'body',
+        $editoroptions,
+        context_system::instance(),
+        'local_emailstudents',
+        'template',
+        $tpl->id
+    );
 } else {
-    $data = file_prepare_standard_editor($data, 'body', $editoroptions, $context, 'local_emailstudents',
-        helper::AREA_BODY, null);
+    $data = file_prepare_standard_editor(
+        $data,
+        'body',
+        $editoroptions,
+        $context,
+        'local_emailstudents',
+        helper::AREA_BODY,
+        null
+    );
 }
 $submittedgroups = optional_param_array('groups', [], PARAM_INT);
 $selectedgroups = array_unique(array_merge($selectedgroups, $submittedgroups));
@@ -135,8 +164,10 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
     } else {
         $shared = !empty($sub->templateshared) && has_capability('local/emailstudents:sendsite', context_system::instance());
         \local_emailstudents\templates::save($USER->id, $name, (string) ($sub->subject ?? ''), $editor, $shared);
-        $notice = $OUTPUT->notification(get_string('templatesaved', 'local_emailstudents', s($name ?: $sub->subject)),
-            'success');
+        $notice = $OUTPUT->notification(
+            get_string('templatesaved', 'local_emailstudents', s($name ?: $sub->subject)),
+            'success'
+        );
     }
 } else if ($mform->no_submit_button_pressed() && optional_param('testbutton', '', PARAM_TEXT) !== '') {
     // Send a test copy to the sender.
@@ -150,15 +181,23 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
         'subject' => '[' . get_string('test', 'local_emailstudents') . '] ' . ($sub->subject ?? ''),
         'body' => $sub->body_editor['text'] ?? '',
         'bodyformat' => $sub->body_editor['format'] ?? FORMAT_HTML,
-        'fromtype' => $canchoosefrom ? ($sub->fromtype ?? 'noreply') : (get_config('local_emailstudents', 'defaultfrom') ?: 'noreply'),
+        'fromtype' => $canchoosefrom
+            ? ($sub->fromtype ?? 'noreply')
+            : (get_config('local_emailstudents', 'defaultfrom') ?: 'noreply'),
         'replyto' => $sub->replyto ?? '',
         'replytoname' => $sub->replytoname ?? '',
         'attachmode' => 'attach',
     ];
     $files = [];
     if (!empty($sub->attachments)) {
-        $files = get_file_storage()->get_area_files(context_user::instance($USER->id)->id, 'user', 'draft',
-            $sub->attachments, 'filename', false);
+        $files = get_file_storage()->get_area_files(
+            context_user::instance($USER->id)->id,
+            'user',
+            'draft',
+            $sub->attachments,
+            'filename',
+            false
+        );
     }
     $html = \local_emailstudents\sender::format_body($test->body, (int) $test->bodyformat, $context);
     $sender = new \local_emailstudents\sender($test, $files, $html);
@@ -167,8 +206,10 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
     $testcourse = $courseid ?: (int) (optional_param_array('courses', [], PARAM_INT)[0] ?? 0);
     $ok = $sender->send_to($me, $testcourse);
     $sender->cleanup();
-    $notice = $OUTPUT->notification(get_string($ok ? 'testsent' : 'testfailed', 'local_emailstudents', s($USER->email)),
-        $ok ? 'success' : 'error');
+    $notice = $OUTPUT->notification(
+        get_string($ok ? 'testsent' : 'testfailed', 'local_emailstudents', s($USER->email)),
+        $ok ? 'success' : 'error'
+    );
 } else if ($formdata = $mform->get_data()) {
     $filters = recipients::normalise($formdata, $courseid);
     $now = time();
@@ -193,10 +234,23 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
     $transaction = $DB->start_delegated_transaction();
     $message->id = $DB->insert_record('local_emailstudents_msg', $message);
 
-    $formdata = file_postupdate_standard_editor($formdata, 'body', $editoroptions, $context, 'local_emailstudents',
-        helper::AREA_BODY, $message->id);
-    file_save_draft_area_files($formdata->attachments, $context->id, 'local_emailstudents', helper::AREA_ATTACH,
-        $message->id, $attachoptions);
+    $formdata = file_postupdate_standard_editor(
+        $formdata,
+        'body',
+        $editoroptions,
+        $context,
+        'local_emailstudents',
+        helper::AREA_BODY,
+        $message->id
+    );
+    file_save_draft_area_files(
+        $formdata->attachments,
+        $context->id,
+        'local_emailstudents',
+        helper::AREA_ATTACH,
+        $message->id,
+        $attachoptions
+    );
     $message->body = $formdata->body;
     $message->bodyformat = $formdata->bodyformat;
 
@@ -229,11 +283,15 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
     ])->trigger();
 
     $key = $message->timescheduled > time() ? 'scheduledok' : 'queuedok';
-    redirect(new moodle_url('/local/emailstudents/view.php', ['id' => $message->id]),
+    redirect(
+        new moodle_url('/local/emailstudents/view.php', ['id' => $message->id]),
         get_string($key, 'local_emailstudents', (object) [
             'count' => number_format($total),
             'time' => userdate($message->timescheduled ?: time()),
-        ]), null, \core\output\notification::NOTIFY_SUCCESS);
+        ]),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 $PAGE->requires->js_call_amd('local_emailstudents/compose', 'init', [[
@@ -245,9 +303,13 @@ $templatejson = json_encode(\local_emailstudents\templates::payload($USER->id), 
 
 echo $OUTPUT->header();
 echo html_writer::start_div('lbe-app');
-echo ui::hero(get_string('pluginname', 'local_emailstudents'),
+echo ui::hero(
+    get_string('pluginname', 'local_emailstudents'),
     $courseid ? get_string('herosub_course', 'local_emailstudents', format_string($course->shortname))
-        : get_string('herosub_site', 'local_emailstudents'), 'compose', $courseid);
+    : get_string('herosub_site', 'local_emailstudents'),
+    'compose',
+    $courseid
+);
 echo $notice;
 
 echo html_writer::start_div('lbe-shell');
@@ -270,21 +332,28 @@ $aside = html_writer::div(
     html_writer::div(ui::icon('users') . get_string('summary_audience', 'local_emailstudents'), 'lbe-card-eyebrow') .
     html_writer::div(
         html_writer::span('—', 'lbe-count-number', ['data-lbe-count' => 1]) .
-        html_writer::span(get_string('summary_recipients', 'local_emailstudents'), 'lbe-count-label'), 'lbe-count') .
+        html_writer::span(get_string('summary_recipients', 'local_emailstudents'), 'lbe-count-label'),
+        'lbe-count'
+    ) .
     html_writer::div('', 'lbe-count-warning', ['data-lbe-warning' => 1, 'hidden' => 'hidden']) .
     html_writer::tag('ul', '', ['class' => 'lbe-people', 'data-lbe-people' => 1]) .
     html_writer::div('', 'lbe-more', ['data-lbe-more' => 1]),
-    'lbe-card lbe-summary');
+    'lbe-card lbe-summary'
+);
 $aside .= html_writer::div(
-    html_writer::div(ui::icon('wand-magic-sparkles') . get_string('summary_personalise', 'local_emailstudents'),
-        'lbe-card-eyebrow') .
+    html_writer::div(
+        ui::icon('wand-magic-sparkles') . get_string('summary_personalise', 'local_emailstudents'),
+        'lbe-card-eyebrow'
+    ) .
     html_writer::tag('p', get_string('summary_personalise_desc', 'local_emailstudents'), ['class' => 'lbe-muted']) .
     $chips,
-    'lbe-card');
+    'lbe-card'
+);
 $aside .= html_writer::div(
     html_writer::div(ui::icon('server') . get_string('summary_delivery', 'local_emailstudents'), 'lbe-card-eyebrow') .
     helper::mail_status(),
-    'lbe-card lbe-delivery');
+    'lbe-card lbe-delivery'
+);
 echo html_writer::tag('aside', $aside, ['class' => 'lbe-aside']);
 
 echo html_writer::end_div();

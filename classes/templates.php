@@ -43,8 +43,13 @@ class templates {
      */
     public static function options(int $userid): array {
         global $DB;
-        $records = $DB->get_records_select('local_emailstudents_tpl', 'starter = 1 OR shared = 1 OR userid = ?', [$userid],
-            'starter DESC, name', 'id, name, starter, shared, userid');
+        $records = $DB->get_records_select(
+            'local_emailstudents_tpl',
+            'starter = 1 OR shared = 1 OR userid = ?',
+            [$userid],
+            'starter DESC, name',
+            'id, name, starter, shared, userid'
+        );
         $groups = [];
         foreach ($records as $r) {
             if ($r->starter) {
@@ -70,8 +75,14 @@ class templates {
         $syscontext = context_system::instance();
         $out = [];
         foreach ($DB->get_records_select('local_emailstudents_tpl', 'starter = 1 OR shared = 1 OR userid = ?', [$userid]) as $r) {
-            $body = file_rewrite_pluginfile_urls($r->body, 'pluginfile.php', $syscontext->id, 'local_emailstudents',
-                'template', $r->id);
+            $body = file_rewrite_pluginfile_urls(
+                $r->body,
+                'pluginfile.php',
+                $syscontext->id,
+                'local_emailstudents',
+                'template',
+                $r->id
+            );
             $out[$r->id] = ['subject' => $r->subject, 'body' => $body];
         }
         return $out;
@@ -117,8 +128,15 @@ class templates {
         ];
         $record->id = $DB->insert_record('local_emailstudents_tpl', $record);
         $context = context_system::instance();
-        $record->body = file_save_draft_area_files((int) ($editor['itemid'] ?? 0), $context->id, 'local_emailstudents',
-            'template', $record->id, ['subdirs' => false, 'maxfiles' => 50], $editor['text'] ?? '');
+        $record->body = file_save_draft_area_files(
+            (int) ($editor['itemid'] ?? 0),
+            $context->id,
+            'local_emailstudents',
+            'template',
+            $record->id,
+            ['subdirs' => false, 'maxfiles' => 50],
+            $editor['text'] ?? ''
+        );
         $DB->set_field('local_emailstudents_tpl', 'body', $record->body, ['id' => $record->id]);
         return $record->id;
     }

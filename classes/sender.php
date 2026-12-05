@@ -83,8 +83,10 @@ class sender {
             $this->footer = format_text($footer, FORMAT_HTML, ['filter' => false, 'para' => false]);
         }
         $senderuser = !empty($message->senderid) ? $DB->get_record('user', ['id' => $message->senderid]) : null;
-        $this->personaliser = new personaliser($message->subject . ' ' . $this->bodyhtml . ' ' . $this->footer,
-            $senderuser ?: null);
+        $this->personaliser = new personaliser(
+            $message->subject . ' ' . $this->bodyhtml . ' ' . $this->footer,
+            $senderuser ?: null
+        );
     }
 
     /**
@@ -94,8 +96,14 @@ class sender {
      * @return string
      */
     public static function rewrite_body(stdClass $message): string {
-        $html = file_rewrite_pluginfile_urls($message->body, 'pluginfile.php', $message->contextid,
-            'local_emailstudents', helper::AREA_BODY, $message->id);
+        $html = file_rewrite_pluginfile_urls(
+            $message->body,
+            'pluginfile.php',
+            $message->contextid,
+            'local_emailstudents',
+            helper::AREA_BODY,
+            $message->id
+        );
         return self::format_body($html, (int) $message->bodyformat, \context::instance_by_id($message->contextid));
     }
 
@@ -134,13 +142,22 @@ class sender {
         if (($this->message->attachmode ?? 'attach') === 'links') {
             $items = [];
             foreach ($files as $file) {
-                $url = \moodle_url::make_pluginfile_url($file->get_contextid(), $file->get_component(),
-                    $file->get_filearea(), $file->get_itemid(), $file->get_filepath(), $file->get_filename(), true);
+                $url = \moodle_url::make_pluginfile_url(
+                    $file->get_contextid(),
+                    $file->get_component(),
+                    $file->get_filearea(),
+                    $file->get_itemid(),
+                    $file->get_filepath(),
+                    $file->get_filename(),
+                    true
+                );
                 $items[] = \html_writer::tag('li', \html_writer::link($url, s($file->get_filename())) .
                     ' (' . display_size($file->get_filesize()) . ')');
             }
-            $this->bodyhtml .= \html_writer::tag('p', \html_writer::tag('strong',
-                get_string('attachments', 'local_emailstudents'))) . \html_writer::tag('ul', implode('', $items));
+            $this->bodyhtml .= \html_writer::tag('p', \html_writer::tag(
+                'strong',
+                get_string('attachments', 'local_emailstudents')
+            )) . \html_writer::tag('ul', implode('', $items));
             return;
         }
 
@@ -196,8 +213,18 @@ class sender {
             }
         }
 
-        return (bool) email_to_user($user, $this->from, $subject, $text, $html,
-            $this->attachpath ?? '', $this->attachname ?? '', true, $replyto, $replytoname);
+        return (bool) email_to_user(
+            $user,
+            $this->from,
+            $subject,
+            $text,
+            $html,
+            $this->attachpath ?? '',
+            $this->attachname ?? '',
+            true,
+            $replyto,
+            $replytoname
+        );
     }
 
     /**

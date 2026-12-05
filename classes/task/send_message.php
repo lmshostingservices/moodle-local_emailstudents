@@ -67,14 +67,26 @@ class send_message extends \core\task\adhoc_task {
         }
 
         $batchsize = max(1, (int) (get_config('local_emailstudents', 'batchsize') ?: 100));
-        $rows = $DB->get_records('local_emailstudents_rcpt',
-            ['messageid' => $messageid, 'status' => helper::RCPT_PENDING], 'id', '*', 0, $batchsize);
+        $rows = $DB->get_records(
+            'local_emailstudents_rcpt',
+            ['messageid' => $messageid, 'status' => helper::RCPT_PENDING],
+            'id',
+            '*',
+            0,
+            $batchsize
+        );
 
         if ($rows) {
             $context = \context::instance_by_id($message->contextid);
             $fs = get_file_storage();
-            $files = $fs->get_area_files($context->id, 'local_emailstudents', helper::AREA_ATTACH, $messageid,
-                'filename', false);
+            $files = $fs->get_area_files(
+                $context->id,
+                'local_emailstudents',
+                helper::AREA_ATTACH,
+                $messageid,
+                'filename',
+                false
+            );
             $sender = new sender($message, $files);
             $users = $DB->get_records_list('user', 'id', array_map(fn($r) => $r->userid, $rows));
 
@@ -107,8 +119,10 @@ class send_message extends \core\task\adhoc_task {
             return;
         }
 
-        $remaining = $DB->count_records('local_emailstudents_rcpt',
-            ['messageid' => $messageid, 'status' => helper::RCPT_PENDING]);
+        $remaining = $DB->count_records(
+            'local_emailstudents_rcpt',
+            ['messageid' => $messageid, 'status' => helper::RCPT_PENDING]
+        );
         if ($remaining > 0) {
             $delay = max(0, (int) get_config('local_emailstudents', 'batchdelay'));
             helper::queue($message, time() + $delay, false);
@@ -146,14 +160,23 @@ class send_message extends \core\task\adhoc_task {
             return;
         }
         $context = \context::instance_by_id($message->contextid);
-        $files = get_file_storage()->get_area_files($context->id, 'local_emailstudents', helper::AREA_ATTACH,
-            $message->id, 'filename', false);
+        $files = get_file_storage()->get_area_files(
+            $context->id,
+            'local_emailstudents',
+            helper::AREA_ATTACH,
+            $message->id,
+            'filename',
+            false
+        );
         $copy = clone $message;
         $copy->subject = get_string('copysubject', 'local_emailstudents', $message->subject);
         // Show the copy exactly as one learner received it.
-        $sample = $DB->get_record_sql('SELECT r.userid, r.courseid FROM {local_emailstudents_rcpt} r
+        $sample = $DB->get_record_sql(
+            'SELECT r.userid, r.courseid FROM {local_emailstudents_rcpt} r
                                         WHERE r.messageid = ? AND r.status = ? ORDER BY r.id',
-            [$message->id, helper::RCPT_SENT], IGNORE_MULTIPLE);
+            [$message->id, helper::RCPT_SENT],
+            IGNORE_MULTIPLE
+        );
         $sampleuser = $sample ? $DB->get_record('user', ['id' => $sample->userid]) : null;
         $summary = get_string('copysummary', 'local_emailstudents', (object) [
             'sent' => $message->sentcount,

@@ -45,7 +45,8 @@ if ($courseid) {
     $course = get_course($courseid);
     require_login($course);
     $context = context_course::instance($courseid);
-    $cancompose = has_capability('local/emailstudents:sendcourse', $context) || has_capability('local/emailstudents:sendsite', $syscontext);
+    $cancompose = has_capability('local/emailstudents:sendcourse', $context)
+        || has_capability('local/emailstudents:sendsite', $syscontext);
     if (!$cancompose) {
         require_capability('local/emailstudents:sendcourse', $context);
     }
@@ -53,7 +54,10 @@ if ($courseid) {
     $PAGE->set_pagelayout('incourse');
     $PAGE->set_title(get_string('tab_history', 'local_emailstudents'));
     $PAGE->set_heading(format_string($course->fullname));
-    $PAGE->navbar->add(get_string('pluginname', 'local_emailstudents'), new moodle_url('/local/emailstudents/compose.php', $params));
+    $PAGE->navbar->add(
+        get_string('pluginname', 'local_emailstudents'),
+        new moodle_url('/local/emailstudents/compose.php', $params)
+    );
     $PAGE->navbar->add(get_string('tab_history', 'local_emailstudents'));
 } else {
     require_login();
@@ -72,8 +76,10 @@ $sqlparams = [];
 if ($courseid) {
     $where[] = 'm.courseid = :courseid';
     $sqlparams['courseid'] = $courseid;
-    if (!has_capability('local/emailstudents:viewallhistory', $syscontext)
-            && !has_capability('moodle/course:viewparticipants', $context)) {
+    if (
+        !has_capability('local/emailstudents:viewallhistory', $syscontext)
+            && !has_capability('moodle/course:viewparticipants', $context)
+    ) {
         $where[] = 'm.senderid = :me';
         $sqlparams['me'] = $USER->id;
     }
@@ -103,18 +109,28 @@ $stats = $DB->get_record_sql("SELECT COUNT(1) AS messages, COALESCE(SUM(m.sentco
 
 echo $OUTPUT->header();
 echo html_writer::start_div('lbe-app');
-echo ui::hero(get_string('pluginname', 'local_emailstudents'), get_string('herosub_history', 'local_emailstudents'),
-    'history', $courseid, $cancompose);
+echo ui::hero(
+    get_string('pluginname', 'local_emailstudents'),
+    get_string('herosub_history', 'local_emailstudents'),
+    'history',
+    $courseid,
+    $cancompose
+);
 
 echo html_writer::div(
     ui::stat('envelope', get_string('stat_messages', 'local_emailstudents'), number_format($stats->messages), 'accent') .
     ui::stat('circle-check', get_string('stat_delivered', 'local_emailstudents'), number_format($stats->sent), 'good') .
     ui::stat('triangle-exclamation', get_string('stat_failed', 'local_emailstudents'), number_format($stats->failed), 'warn') .
     ui::stat('hourglass-half', get_string('stat_inprogress', 'local_emailstudents'), number_format($stats->active), 'neutral'),
-    'lbe-stats');
+    'lbe-stats'
+);
 
 // Toolbar: search + new message.
-$searchform = html_writer::start_tag('form', ['method' => 'get', 'action' => $url->out_omit_querystring(), 'class' => 'lbe-search']);
+$searchform = html_writer::start_tag('form', [
+    'method' => 'get',
+    'action' => $url->out_omit_querystring(),
+    'class' => 'lbe-search',
+]);
 if ($courseid) {
     $searchform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 'value' => $courseid]);
 }
@@ -122,8 +138,11 @@ $searchform .= ui::icon('magnifying-glass', 'lbe-search-icon');
 $searchform .= html_writer::empty_tag('input', ['type' => 'search', 'name' => 'search', 'value' => $search,
     'placeholder' => get_string('searchsubjects', 'local_emailstudents'), 'class' => 'lbe-input']);
 $searchform .= html_writer::end_tag('form');
-$newbutton = $cancompose ? html_writer::link(new moodle_url('/local/emailstudents/compose.php', $params),
-    ui::icon('plus') . get_string('newmessage', 'local_emailstudents'), ['class' => 'lbe-btn lbe-btn-primary']) : '';
+$newbutton = $cancompose ? html_writer::link(
+    new moodle_url('/local/emailstudents/compose.php', $params),
+    ui::icon('plus') . get_string('newmessage', 'local_emailstudents'),
+    ['class' => 'lbe-btn lbe-btn-primary']
+) : '';
 echo html_writer::div($searchform . $newbutton, 'lbe-toolbar');
 
 if (!$messages) {
@@ -132,7 +151,8 @@ if (!$messages) {
         html_writer::tag('h3', get_string('nohistory', 'local_emailstudents')) .
         html_writer::tag('p', get_string('nohistory_desc', 'local_emailstudents'), ['class' => 'lbe-muted']) .
         $newbutton,
-        'lbe-card lbe-empty');
+        'lbe-card lbe-empty'
+    );
 } else {
     $rows = '';
     foreach ($messages as $m) {
@@ -140,20 +160,26 @@ if (!$messages) {
         $viewurl = new moodle_url('/local/emailstudents/view.php', ['id' => $m->id]);
         $wherelabel = $m->courseid ? s($m->courseshortname) : get_string('sitewide', 'local_emailstudents');
         $when = $m->timescheduled > time() ? $m->timescheduled : $m->timecreated;
-        $rows .= html_writer::tag('a',
+        $rows .= html_writer::tag(
+            'a',
             html_writer::div(
                 html_writer::div(s($m->subject), 'lbe-row-title') .
                 html_writer::div(ui::icon('user', 'lbe-dim') . s(fullname($m)) . html_writer::span('·', 'lbe-dot') .
-                    ui::icon($m->courseid ? 'graduation-cap' : 'globe', 'lbe-dim') . $wherelabel . html_writer::span('·', 'lbe-dot') .
+                    ui::icon($m->courseid ? 'graduation-cap' : 'globe', 'lbe-dim') . $wherelabel .
+                    html_writer::span('·', 'lbe-dot') .
                     userdate($when, get_string('strftimedatetimeshort', 'core_langconfig')), 'lbe-row-meta'),
-                'lbe-row-main') .
+                'lbe-row-main'
+            ) .
             html_writer::div(
                 html_writer::div(get_string('sentof', 'local_emailstudents', (object) [
                     'sent' => number_format($m->sentcount), 'total' => number_format($m->total)]), 'lbe-row-count') .
-                ui::progress((int) $m->sentcount, (int) $m->failcount, (int) $m->total), 'lbe-row-progress') .
+                ui::progress((int) $m->sentcount, (int) $m->failcount, (int) $m->total),
+                'lbe-row-progress'
+            ) .
             html_writer::div(ui::pill($status), 'lbe-row-status') .
             html_writer::div(ui::icon('chevron-right'), 'lbe-row-go'),
-            ['href' => $viewurl, 'class' => 'lbe-row']);
+            ['href' => $viewurl, 'class' => 'lbe-row']
+        );
     }
     echo html_writer::div($rows, 'lbe-card lbe-list');
     echo $OUTPUT->paging_bar($total, $page, $perpage, new moodle_url($url, ['search' => $search]));

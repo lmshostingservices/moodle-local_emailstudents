@@ -88,10 +88,14 @@ class recipients {
             'enrolwindow' => preg_match('/^(start|end)(\d{1,3})$/', (string) ($data->enrolwindow ?? ''))
                 ? (string) $data->enrolwindow : '',
             'assignments' => $ints($data->assignments ?? []),
-            'enrolmethods' => array_values(array_filter(array_map(fn($v) => clean_param($v, PARAM_PLUGIN),
-                (array) ($data->enrolmethods ?? [])))),
-            'profilefield' => preg_match('/^(core:(city|institution|department|idnumber|country)|custom:\d+)$/',
-                (string) ($data->profilefield ?? '')) ? (string) $data->profilefield : '',
+            'enrolmethods' => array_values(array_filter(array_map(
+                fn($v) => clean_param($v, PARAM_PLUGIN),
+                (array) ($data->enrolmethods ?? [])
+            ))),
+            'profilefield' => preg_match(
+                '/^(core:(city|institution|department|idnumber|country)|custom:\d+)$/',
+                (string) ($data->profilefield ?? '')
+            ) ? (string) $data->profilefield : '',
             'profileop' => ($data->profileop ?? '') === 'contains' ? 'contains' : 'is',
             'profilevalue' => trim((string) ($data->profilevalue ?? '')),
         ];
@@ -427,8 +431,12 @@ class recipients {
         global $DB;
         [$sql, $params] = self::get_sql($filters);
         $fields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
-        return $DB->get_records_sql("SELECT u.id, u.email, $fields $sql ORDER BY u.lastname, u.firstname, u.id",
-            $params, 0, $limit);
+        return $DB->get_records_sql(
+            "SELECT u.id, u.email, $fields $sql ORDER BY u.lastname, u.firstname, u.id",
+            $params,
+            0,
+            $limit
+        );
     }
 
     /**
@@ -527,7 +535,9 @@ class recipients {
         }
         if (!empty($filters['enrolmethods'])) {
             $out[$str('enrolmethodsfilter')] = implode(', ', array_map(
-                fn($m) => get_string('pluginname', 'enrol_' . $m), $filters['enrolmethods']));
+                fn($m) => get_string('pluginname', 'enrol_' . $m),
+                $filters['enrolmethods']
+            ));
         }
         if (!empty($filters['profilefield'])) {
             $fields = helper::profile_field_options();

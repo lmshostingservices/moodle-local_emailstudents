@@ -71,9 +71,13 @@ if ($action && confirm_sesskey() && $canmanage) {
         redirect($url, get_string('cancelledok', 'local_emailstudents'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
     if ($action === 'retry' && $message->failcount > 0 && in_array($message->status, ['complete', 'cancelled'])) {
-        $DB->set_field_select('local_emailstudents_rcpt', 'status', helper::RCPT_PENDING,
+        $DB->set_field_select(
+            'local_emailstudents_rcpt',
+            'status',
+            helper::RCPT_PENDING,
             'messageid = :id AND status IN (:failed, :skipped)',
-            ['id' => $id, 'failed' => helper::RCPT_FAILED, 'skipped' => helper::RCPT_SKIPPED]);
+            ['id' => $id, 'failed' => helper::RCPT_FAILED, 'skipped' => helper::RCPT_SKIPPED]
+        );
         $message->status = 'queued';
         $message->timescheduled = 0;
         $message->timecompleted = 0;
@@ -82,8 +86,10 @@ if ($action && confirm_sesskey() && $canmanage) {
         helper::queue($message, time(), true);
         redirect($url, get_string('retryok', 'local_emailstudents'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
-    if ($action === 'resume' && $message->status === 'cancelled'
-            && $DB->record_exists('local_emailstudents_rcpt', ['messageid' => $id, 'status' => helper::RCPT_PENDING])) {
+    if (
+        $action === 'resume' && $message->status === 'cancelled'
+            && $DB->record_exists('local_emailstudents_rcpt', ['messageid' => $id, 'status' => helper::RCPT_PENDING])
+    ) {
         $message->status = 'queued';
         $DB->update_record('local_emailstudents_msg', $message);
         helper::queue($message, time(), true);
@@ -106,46 +112,78 @@ echo html_writer::start_div('lbe-app');
 
 // Header.
 $actions = '';
-$actions .= html_writer::link(new moodle_url('/local/emailstudents/compose.php', $params + ['copyfrom' => $id]),
-    ui::icon('copy') . get_string('useastemplate', 'local_emailstudents'), ['class' => 'lbe-btn']);
+$actions .= html_writer::link(
+    new moodle_url('/local/emailstudents/compose.php', $params + ['copyfrom' => $id]),
+    ui::icon('copy') . get_string('useastemplate', 'local_emailstudents'),
+    ['class' => 'lbe-btn']
+);
 if ($canmanage && in_array($message->status, ['queued', 'sending'])) {
-    $actions .= html_writer::link(new moodle_url($url, ['action' => 'cancel', 'sesskey' => sesskey()]),
-        ui::icon('ban') . get_string('cancelsend', 'local_emailstudents'), ['class' => 'lbe-btn lbe-btn-danger']);
+    $actions .= html_writer::link(
+        new moodle_url($url, ['action' => 'cancel', 'sesskey' => sesskey()]),
+        ui::icon('ban') . get_string('cancelsend', 'local_emailstudents'),
+        ['class' => 'lbe-btn lbe-btn-danger']
+    );
 }
 if ($canmanage && $message->status === 'cancelled' && $pending) {
-    $actions .= html_writer::link(new moodle_url($url, ['action' => 'resume', 'sesskey' => sesskey()]),
-        ui::icon('play') . get_string('resume', 'local_emailstudents'), ['class' => 'lbe-btn']);
+    $actions .= html_writer::link(
+        new moodle_url($url, ['action' => 'resume', 'sesskey' => sesskey()]),
+        ui::icon('play') . get_string('resume', 'local_emailstudents'),
+        ['class' => 'lbe-btn']
+    );
 }
 if ($canmanage && $message->failcount > 0 && in_array($message->status, ['complete', 'cancelled'])) {
-    $actions .= html_writer::link(new moodle_url($url, ['action' => 'retry', 'sesskey' => sesskey()]),
-        ui::icon('rotate-right') . get_string('retryfailed', 'local_emailstudents'), ['class' => 'lbe-btn lbe-btn-primary']);
+    $actions .= html_writer::link(
+        new moodle_url($url, ['action' => 'retry', 'sesskey' => sesskey()]),
+        ui::icon('rotate-right') . get_string('retryfailed', 'local_emailstudents'),
+        ['class' => 'lbe-btn lbe-btn-primary']
+    );
 }
 
 echo html_writer::div(
-    html_writer::link($historyurl, ui::icon('arrow-left') . get_string('backtohistory', 'local_emailstudents'),
-        ['class' => 'lbe-back']) .
+    html_writer::link(
+        $historyurl,
+        ui::icon('arrow-left') . get_string('backtohistory', 'local_emailstudents'),
+        ['class' => 'lbe-back']
+    ) .
     html_writer::div(
         html_writer::div(
             html_writer::tag('h2', format_string($message->subject), ['class' => 'lbe-view-title']) .
-            html_writer::div(ui::pill($status) . html_writer::span(
-                get_string('createdby', 'local_emailstudents', (object) [
+            html_writer::div(
+                ui::pill($status) . html_writer::span(
+                    get_string('createdby', 'local_emailstudents', (object) [
                     'name' => $sender ? fullname($sender) : '-',
                     'time' => userdate($message->timecreated),
-                ]), 'lbe-muted'), 'lbe-view-meta'), 'lbe-view-heading') .
-        html_writer::div($actions, 'lbe-actions'), 'lbe-view-head'),
-    'lbe-view-top');
+                    ]),
+                    'lbe-muted'
+                ),
+                'lbe-view-meta'
+            ),
+            'lbe-view-heading'
+        ) .
+        html_writer::div($actions, 'lbe-actions'),
+        'lbe-view-head'
+    ),
+    'lbe-view-top'
+);
 
 // Stats.
 $delivered = $message->total ? round($message->sentcount / $message->total * 100) : 0;
 echo html_writer::div(
     ui::stat('users', get_string('stat_recipients', 'local_emailstudents'), number_format($message->total), 'accent') .
-    ui::stat('circle-check', get_string('stat_delivered', 'local_emailstudents'),
-        number_format($message->sentcount) . html_writer::span(" {$delivered}%", 'lbe-stat-sub'), 'good') .
+    ui::stat(
+        'circle-check',
+        get_string('stat_delivered', 'local_emailstudents'),
+        number_format($message->sentcount) . html_writer::span(" {$delivered}%", 'lbe-stat-sub'),
+        'good'
+    ) .
     ui::stat('triangle-exclamation', get_string('stat_failed', 'local_emailstudents'), number_format($message->failcount), 'warn') .
     ui::stat('hourglass-half', get_string('stat_pending', 'local_emailstudents'), number_format($pending), 'neutral'),
-    'lbe-stats');
-echo html_writer::div(ui::progress((int) $message->sentcount, (int) $message->failcount, (int) $message->total),
-    'lbe-progress-wide');
+    'lbe-stats'
+);
+echo html_writer::div(
+    ui::progress((int) $message->sentcount, (int) $message->failcount, (int) $message->total),
+    'lbe-progress-wide'
+);
 
 echo html_writer::start_div('lbe-shell');
 echo html_writer::start_div('lbe-main');
@@ -154,12 +192,22 @@ echo html_writer::start_div('lbe-main');
 $files = get_file_storage()->get_area_files($context->id, 'local_emailstudents', helper::AREA_ATTACH, $id, 'filename', false);
 $attachhtml = '';
 foreach ($files as $file) {
-    $fileurl = moodle_url::make_pluginfile_url($context->id, 'local_emailstudents', helper::AREA_ATTACH, $id,
-        $file->get_filepath(), $file->get_filename(), true);
-    $attachhtml .= html_writer::link($fileurl,
+    $fileurl = moodle_url::make_pluginfile_url(
+        $context->id,
+        'local_emailstudents',
+        helper::AREA_ATTACH,
+        $id,
+        $file->get_filepath(),
+        $file->get_filename(),
+        true
+    );
+    $attachhtml .= html_writer::link(
+        $fileurl,
         html_writer::span(ui::icon('paperclip'), 'lbe-file-icon') .
         html_writer::span(s($file->get_filename()), 'lbe-file-name') .
-        html_writer::span(display_size($file->get_filesize()), 'lbe-file-size'), ['class' => 'lbe-file']);
+        html_writer::span(display_size($file->get_filesize()), 'lbe-file-size'),
+        ['class' => 'lbe-file']
+    );
 }
 $replyto = $message->replyto ?: ($message->fromtype !== 'support' && $sender ? $sender->email : '');
 $headers = html_writer::div(html_writer::span(get_string('fromtype', 'local_emailstudents'), 'lbe-k') .
@@ -177,7 +225,8 @@ echo html_writer::div(
     html_writer::div($headers, 'lbe-mailhead') .
     html_writer::div(\local_emailstudents\sender::rewrite_body($message), 'lbe-mailbody') .
     ($attachhtml ? html_writer::div($attachhtml, 'lbe-files') : ''),
-    'lbe-card lbe-mail');
+    'lbe-card lbe-mail'
+);
 
 // Recipients.
 $filters = [
@@ -190,17 +239,21 @@ $filters = [
 if (!array_key_exists($filter, $filters)) {
     $filter = 'all';
 }
-$counts = $DB->get_records_sql_menu('SELECT status, COUNT(1) FROM {local_emailstudents_rcpt} WHERE messageid = ? GROUP BY status',
-    [$id]);
+$counts = $DB->get_records_sql_menu(
+    'SELECT status, COUNT(1) FROM {local_emailstudents_rcpt} WHERE messageid = ? GROUP BY status',
+    [$id]
+);
 $segs = '';
 foreach ($filters as $key => $code) {
     $n = $code === null ? array_sum($counts) : (int) ($counts[$code] ?? 0);
     if ($code !== null && !$n && $key !== $filter) {
         continue;
     }
-    $segs .= html_writer::link(new moodle_url($url, ['filter' => $key, 'search' => $search]),
+    $segs .= html_writer::link(
+        new moodle_url($url, ['filter' => $key, 'search' => $search]),
         get_string('filter_' . $key, 'local_emailstudents') . html_writer::span(number_format($n), 'lbe-seg-n'),
-        ['class' => 'lbe-seg' . ($filter === $key ? ' is-active' : '')]);
+        ['class' => 'lbe-seg' . ($filter === $key ? ' is-active' : '')]
+    );
 }
 $searchform = html_writer::start_tag('form', ['method' => 'get', 'class' => 'lbe-search lbe-search-sm']) .
     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]) .
@@ -243,10 +296,13 @@ foreach ($rows as $r) {
         ui::avatar($r) .
         html_writer::div(html_writer::div(s(fullname($r)), 'lbe-person-name') .
             html_writer::div(s($r->email), 'lbe-person-email'), 'lbe-person') .
-        html_writer::div($r->timesent ? userdate($r->timesent, get_string('strftimedatetimeshort', 'core_langconfig')) : '',
-            'lbe-muted lbe-when') .
+        html_writer::div(
+            $r->timesent ? userdate($r->timesent, get_string('strftimedatetimeshort', 'core_langconfig')) : '',
+            'lbe-muted lbe-when'
+        ) .
         html_writer::span(ui::icon($icon) . get_string('filter_' . $name, 'local_emailstudents'), "lbe-rstatus is-$name"),
-        'lbe-recipient');
+        'lbe-recipient'
+    );
 }
 if (!$list) {
     $list = html_writer::div(get_string('nomatches', 'local_emailstudents'), 'lbe-muted lbe-pad');
@@ -254,11 +310,14 @@ if (!$list) {
 echo html_writer::div(
     html_writer::div(
         html_writer::div(ui::icon('users') . get_string('recipients', 'local_emailstudents'), 'lbe-card-eyebrow') .
-        $searchform, 'lbe-card-head') .
+        $searchform,
+        'lbe-card-head'
+    ) .
     html_writer::div($segs, 'lbe-segments') .
     html_writer::div($list, 'lbe-recipients') .
     $OUTPUT->paging_bar($totalrows, $page, $perpage, new moodle_url($url, ['filter' => $filter, 'search' => $search])),
-    'lbe-card');
+    'lbe-card'
+);
 
 echo html_writer::end_div();
 
@@ -269,7 +328,9 @@ foreach (recipients::describe(json_decode($message->filters ?? '', true) ?: []) 
 }
 $side = html_writer::div(
     html_writer::div(ui::icon('filter') . get_string('audiencefilters', 'local_emailstudents'), 'lbe-card-eyebrow') .
-    html_writer::div($chips, 'lbe-defs'), 'lbe-card');
+    html_writer::div($chips, 'lbe-defs'),
+    'lbe-card'
+);
 $timeline = '';
 $steps = [
     ['plus', get_string('tl_created', 'local_emailstudents'), $message->timecreated],
@@ -287,7 +348,9 @@ foreach ($steps as [$icon, $label, $time]) {
 }
 $side .= html_writer::div(
     html_writer::div(ui::icon('timeline') . get_string('timeline', 'local_emailstudents'), 'lbe-card-eyebrow') .
-    html_writer::div($timeline, 'lbe-tl'), 'lbe-card');
+    html_writer::div($timeline, 'lbe-tl'),
+    'lbe-card'
+);
 echo html_writer::tag('aside', $side, ['class' => 'lbe-aside']);
 
 echo html_writer::end_div();
