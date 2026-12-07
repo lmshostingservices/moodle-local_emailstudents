@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 - 2026-12-07
+
+- Release housekeeping for the lms-labs.com store checks: README now opens with Summary and Description sections, and one JSON parameter carries the store's standard review note. No change to what teachers or students see.
+
 ## 1.0.2 - 2026-12-05
 
 - Moodle's code checker now passes with no errors or warnings: formatting tidied, long lines wrapped and language strings sorted into the order Moodle expects (no text changed). No change to what teachers or students see.

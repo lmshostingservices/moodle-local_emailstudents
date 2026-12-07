@@ -1,6 +1,12 @@
 # Email Students for Moodle™ (local_emailstudents)
 
+## Summary
+
 Send one nicely formatted, personalised email to exactly the right learners, using your site's own outgoing mail (SMTP) settings.
+
+## Description
+
+Pick recipients by course, group, role, cohort, course completion, progress or grade, write one message with personalisation tags such as the learner's first name, and send it in the background through the site's own SMTP settings. A history page shows what was sent and to whom.
 
 By LMS Labs (lms-labs.com), from LMS Hosting Services.
 
