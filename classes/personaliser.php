@@ -46,17 +46,39 @@ class personaliser {
     /** @var array Custom profile data cache by user id. */
     protected $profiles = [];
 
+    /** @var local\field_access|null User fields the sender may see; null allows none of them. */
+    protected $access;
+
     /**
      * Constructor.
      *
      * @param string $text Everything that may contain tags (subject, body, footer).
      * @param stdClass|null $sender
+     * @param local\field_access|null $access User fields the sender may see. Tags for other fields
+     *     are replaced with nothing, so neither the learner's email nor the sender's copy shows them.
      */
-    public function __construct(string $text, ?stdClass $sender) {
+    public function __construct(string $text, ?stdClass $sender, ?local\field_access $access = null) {
         preg_match_all('/\{([a-z0-9_]+)\}/i', $text, $m);
         $this->used = array_unique($m[1]);
         $this->sender = $sender;
+        $this->access = $access;
     }
+
+    /**
+     * May this tag be filled in?
+     *
+     * @param string $tag Without braces.
+     * @return bool
+     */
+    protected function allowed(string $tag): bool {
+        if ($this->access) {
+            return $this->access->can_use_tag($tag);
+        }
+        return !in_array($tag, self::FIELD_TAGS, true) && strpos($tag, 'profile_') !== 0;
+    }
+
+    /** Tags that show a user field which may be hidden from the sender. */
+    const FIELD_TAGS = ['email', 'username', 'idnumber', 'city', 'institution', 'department', 'lastaccess', 'daysinactive'];
 
     /**
      * Is this tag used?
@@ -183,8 +205,8 @@ class personaliser {
             $v['daysinactive'] = $last ? (string) floor((time() - $last) / DAYSECS) : get_string('never');
         }
 
-        // Custom profile fields: {profile_shortname}.
-        $profiletags = array_filter($this->used, fn($t) => strpos($t, 'profile_') === 0);
+        // Custom profile fields: {profile_shortname}, only those the sender may see.
+        $profiletags = array_filter($this->used, fn($t) => strpos($t, 'profile_') === 0 && $this->allowed($t));
         if ($profiletags) {
             if (!isset($this->profiles[$user->id])) {
                 require_once($CFG->dirroot . '/user/profile/lib.php');
@@ -197,6 +219,13 @@ class personaliser {
                     $value = $value['text'] ?? '';
                 }
                 $v[$tag] = trim(html_to_text((string) $value, 0, false));
+            }
+        }
+
+        // Blank every user field the sender may not see, including unknown or hidden profile tags.
+        foreach ($this->used as $tag) {
+            if ((in_array($tag, self::FIELD_TAGS, true) || strpos($tag, 'profile_') === 0) && !$this->allowed($tag)) {
+                $v[$tag] = '';
             }
         }
         return $v;

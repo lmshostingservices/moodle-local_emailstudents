@@ -130,9 +130,7 @@ if ($copyfrom) {
         null
     );
 }
-$submittedgroups = optional_param_array('groups', [], PARAM_INT);
-$selectedgroups = array_unique(array_merge($selectedgroups, $submittedgroups));
-$selectedassignments = array_unique(array_merge($selectedassignments, optional_param_array('assignments', [], PARAM_INT)));
+// Groups and assignments picked in a submitted form are read by the form itself (see definition_after_data()).
 
 $canchoosefrom = has_capability('local/emailstudents:choosefrom', context_system::instance());
 $mform = new \local_emailstudents\form\compose_form($url, [
@@ -203,7 +201,7 @@ if ($mform->no_submit_button_pressed() && optional_param('savetemplate', '', PAR
     $sender = new \local_emailstudents\sender($test, $files, $html);
     $me = $DB->get_record('user', ['id' => $USER->id]);
     // Fill course tags from a course the sender picked, so the test shows real values.
-    $testcourse = $courseid ?: (int) (optional_param_array('courses', [], PARAM_INT)[0] ?? 0);
+    $testcourse = $courseid ?: (\local_emailstudents\form\compose_form::submitted_ids($sub->courses ?? [])[0] ?? 0);
     $ok = $sender->send_to($me, $testcourse);
     $sender->cleanup();
     $notice = $OUTPUT->notification(
@@ -319,7 +317,8 @@ echo html_writer::end_div();
 
 // Live summary panel.
 $chips = '';
-foreach (helper::placeholder_groups() as $label => $tokens) {
+$fieldaccess = \local_emailstudents\local\field_access::for_course($courseid, (int) $USER->id);
+foreach (helper::placeholder_groups($fieldaccess) as $label => $tokens) {
     $groupchips = '';
     foreach ($tokens as $p) {
         $groupchips .= html_writer::tag('button', s($p), ['type' => 'button', 'class' => 'lbe-chip',

@@ -56,7 +56,7 @@ class count_recipients extends external_api {
      * @return array
      */
     public static function execute(int $courseid, string $filters): array {
-        global $PAGE;
+        global $USER;
         $params = self::validate_parameters(self::execute_parameters(), ['courseid' => $courseid, 'filters' => $filters]);
         $courseid = $params['courseid'];
 
@@ -76,12 +76,14 @@ class count_recipients extends external_api {
         $normalised = recipients::normalise($data, $courseid);
         $count = recipients::count($normalised);
 
+        $access = \local_emailstudents\local\field_access::for_course($courseid, (int) $USER->id);
+        $showemail = $access->can_see_core('email');
         $sample = [];
         foreach (recipients::sample($normalised, 6) as $user) {
             $name = fullname($user);
             $initials = \core_text::strtoupper(\core_text::substr($user->firstname ?? '', 0, 1) .
                 \core_text::substr($user->lastname ?? '', 0, 1));
-            $sample[] = ['fullname' => $name, 'email' => $user->email, 'initials' => $initials ?: '?'];
+            $sample[] = ['fullname' => $name, 'email' => $showemail ? $user->email : '', 'initials' => $initials ?: '?'];
         }
         $max = (int) get_config('local_emailstudents', 'maxrecipients');
         return [

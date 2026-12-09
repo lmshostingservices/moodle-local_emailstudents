@@ -1,0 +1,36 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_emailstudents/template_name_form
+
+    Body of the "Save as template" dialog on the compose page.
+
+    Context variables required for this template:
+    * subject - current message subject, offered as the template name.
+    * canshare - whether the sender may share templates with others.
+
+    Example context (json):
+    {
+        "subject": "Week 3 reminder",
+        "canshare": true
+    }
+}}
+<label class="lbe-modal-label" for="lbe-tplname">{{#str}} templatename, local_emailstudents {{/str}}</label>
+<input type="text" class="form-control lbe-modal-input" id="lbe-tplname" maxlength="255" value="{{subject}}">
+{{#canshare}}
+<label class="lbe-modal-check"><input type="checkbox" id="lbe-tplshare"> {{#str}} templateshare, local_emailstudents {{/str}}</label>
+{{/canshare}}

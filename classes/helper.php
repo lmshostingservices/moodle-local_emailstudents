@@ -240,21 +240,32 @@ class helper {
     /**
      * Placeholders, grouped for the compose page.
      *
+     * Learner tags that show a user field the sender may not see are left out.
+     *
+     * @param local\field_access $access What the sender may see.
      * @return array group label => tokens
      */
-    public static function placeholder_groups(): array {
+    public static function placeholder_groups(local\field_access $access): array {
+        $learner = array_filter(
+            ['firstname', 'lastname', 'fullname', 'email', 'username', 'idnumber', 'city', 'institution', 'department',
+                'groupname'],
+            fn($tag) => $access->can_use_tag($tag)
+        );
+        $progress = array_filter(
+            ['progress', 'coursegrade', 'completiondate', 'lastaccess', 'daysinactive'],
+            fn($tag) => $access->can_use_tag($tag)
+        );
+        $wrap = fn(array $tags) => array_values(array_map(fn($t) => '{' . $t . '}', $tags));
         $groups = [
-            get_string('ph_learner', 'local_emailstudents') => ['{firstname}', '{lastname}', '{fullname}', '{email}',
-                '{username}', '{idnumber}', '{city}', '{institution}', '{department}', '{groupname}'],
+            get_string('ph_learner', 'local_emailstudents') => $wrap($learner),
             get_string('ph_course', 'local_emailstudents') => ['{coursename}', '{courseurl}', '{coursestartdate}',
                 '{courseenddate}', '{enrolstart}', '{enrolend}'],
-            get_string('ph_progress', 'local_emailstudents') => ['{progress}', '{coursegrade}', '{completiondate}',
-                '{lastaccess}', '{daysinactive}'],
+            get_string('ph_progress', 'local_emailstudents') => $wrap($progress),
             get_string('ph_sender', 'local_emailstudents') => ['{sendername}', '{senderemail}', '{sitename}', '{siteurl}',
                 '{loginurl}'],
         ];
         $custom = [];
-        foreach (self::custom_profile_fields() as $field) {
+        foreach ($access->visible_custom_fields() as $field) {
             $custom[] = '{profile_' . $field->shortname . '}';
         }
         if ($custom) {
@@ -264,39 +275,33 @@ class helper {
     }
 
     /**
-     * All placeholder tokens.
-     *
-     * @return string[]
-     */
-    public static function placeholders(): array {
-        return array_merge(...array_values(self::placeholder_groups()));
-    }
-
-    /**
      * Custom user profile fields.
      *
      * @return \stdClass[]
      */
     public static function custom_profile_fields(): array {
         global $DB;
-        static $fields = null;
-        if ($fields === null) {
-            $fields = $DB->get_records('user_info_field', null, 'sortorder', 'id, shortname, name, datatype');
-        }
-        return $fields;
+        return $DB->get_records('user_info_field', null, 'sortorder', 'id, shortname, name, datatype, visible');
     }
+
+    /** Core user fields offered in the profile field filter. */
+    const PROFILE_FILTER_CORE = ['city', 'institution', 'department', 'idnumber', 'country'];
 
     /**
      * Options for the profile field filter.
      *
+     * @param local\field_access|null $access Only fields this sender may see; null lists every field (labels only).
      * @return string[]
      */
-    public static function profile_field_options(): array {
+    public static function profile_field_options(?local\field_access $access = null): array {
         $options = ['' => get_string('choosedots')];
-        foreach (['city', 'institution', 'department', 'idnumber', 'country'] as $f) {
-            $options['core:' . $f] = get_string($f);
+        foreach (self::PROFILE_FILTER_CORE as $f) {
+            if (!$access || $access->can_see_core($f)) {
+                $options['core:' . $f] = get_string($f);
+            }
         }
-        foreach (self::custom_profile_fields() as $field) {
+        $fields = $access ? $access->visible_custom_fields() : self::custom_profile_fields();
+        foreach ($fields as $field) {
             $options['custom:' . $field->id] = format_string($field->name);
         }
         return $options;

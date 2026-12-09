@@ -101,7 +101,7 @@ $status = helper::display_status($message);
 $pending = $DB->count_records('local_emailstudents_rcpt', ['messageid' => $id, 'status' => helper::RCPT_PENDING]);
 if (in_array($status, ['queued', 'sending'])) {
     // Keep the numbers moving while it sends.
-    $PAGE->requires->js_init_code('setTimeout(function () { window.location.reload(); }, 15000);');
+    $PAGE->requires->js_call_amd('local_emailstudents/autorefresh', 'init', [15]);
 }
 
 $sender = $DB->get_record('user', ['id' => $message->senderid]);
@@ -263,6 +263,9 @@ $searchform = html_writer::start_tag('form', ['method' => 'get', 'class' => 'lbe
         'placeholder' => get_string('searchpeople', 'local_emailstudents'), 'class' => 'lbe-input']) .
     html_writer::end_tag('form');
 
+// Recipient email addresses are shown (and searched) only when the viewer may see them.
+$showemail = (new \local_emailstudents\local\field_access($context, (int) $USER->id))
+    ->can_see_core('email');
 $where = 'r.messageid = :id';
 $sqlparams = ['id' => $id];
 if ($filters[$filter] !== null) {
@@ -271,8 +274,13 @@ if ($filters[$filter] !== null) {
 }
 if ($search !== '') {
     $fullname = $DB->sql_fullname('u.firstname', 'u.lastname');
-    $where .= ' AND (' . $DB->sql_like($fullname, ':s1', false) . ' OR ' . $DB->sql_like('u.email', ':s2', false) . ')';
-    $sqlparams['s1'] = $sqlparams['s2'] = '%' . $DB->sql_like_escape($search) . '%';
+    $sqlparams['s1'] = '%' . $DB->sql_like_escape($search) . '%';
+    if ($showemail) {
+        $where .= ' AND (' . $DB->sql_like($fullname, ':s1', false) . ' OR ' . $DB->sql_like('u.email', ':s2', false) . ')';
+        $sqlparams['s2'] = $sqlparams['s1'];
+    } else {
+        $where .= ' AND ' . $DB->sql_like($fullname, ':s1', false);
+    }
 }
 $userfields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
 $totalrows = $DB->count_records_sql("SELECT COUNT(1) FROM {local_emailstudents_rcpt} r JOIN {user} u ON u.id = r.userid
@@ -295,7 +303,7 @@ foreach ($rows as $r) {
     $list .= html_writer::div(
         ui::avatar($r) .
         html_writer::div(html_writer::div(s(fullname($r)), 'lbe-person-name') .
-            html_writer::div(s($r->email), 'lbe-person-email'), 'lbe-person') .
+            ($showemail ? html_writer::div(s($r->email), 'lbe-person-email') : ''), 'lbe-person') .
         html_writer::div(
             $r->timesent ? userdate($r->timesent, get_string('strftimedatetimeshort', 'core_langconfig')) : '',
             'lbe-muted lbe-when'
