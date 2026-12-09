@@ -85,6 +85,21 @@ const showString = (element, key, param, reveal) => getString(key, 'local_emails
 }).catch(() => null);
 
 /**
+ * Show a few matching people in the summary panel.
+ *
+ * @param {HTMLElement} list The current list element.
+ * @param {Array} sample People to show.
+ */
+const renderPeople = async(list, sample) => {
+    try {
+        const {html, js} = await Templates.renderForPromise('local_emailstudents/recipient_sample', {people: sample});
+        Templates.replaceNode(list, html, js);
+    } catch (e) {
+        Notification.exception(e);
+    }
+};
+
+/**
  * Refresh the summary panel.
  *
  * @param {HTMLFormElement} form
@@ -108,9 +123,7 @@ const refresh = (form, courseid) => {
         }
         const people = document.querySelector('[data-lbe-people]');
         if (people) {
-            Templates.renderForPromise('local_emailstudents/recipient_sample', {people: result.sample})
-                .then(({html, js}) => Templates.replaceNode(people, html, js))
-                .catch(Notification.exception);
+            renderPeople(people, result.sample);
         }
         const more = document.querySelector('[data-lbe-more]');
         if (more) {
