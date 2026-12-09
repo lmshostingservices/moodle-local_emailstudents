@@ -45,6 +45,8 @@ class compose_form extends \moodleform {
         /** @var \context $context */
         $context = $this->_customdata['context'];
         $sitelevel = !$courseid;
+        // Only offer user fields this sender may see.
+        $access = \local_emailstudents\local\field_access::for_course($courseid, (int) $this->_customdata['userid']);
 
         $mform->addElement('hidden', 'courseid', $courseid);
         $mform->setType('courseid', PARAM_INT);
@@ -96,13 +98,8 @@ class compose_form extends \moodleform {
             foreach ($groups as $g) {
                 $groupoptions[$g->id] = format_string($g->name, true, ['context' => $context]);
             }
-        } else if ($selectedgroups) {
-            $records = $DB->get_records_sql('SELECT g.id, g.name, c.shortname
-                                               FROM {groups} g JOIN {course} c ON c.id = g.courseid
-                                              WHERE g.id IN (' . implode(',', array_map('intval', $selectedgroups)) . ')');
-            foreach ($records as $r) {
-                $groupoptions[$r->id] = format_string($r->shortname) . ': ' . format_string($r->name);
-            }
+        } else {
+            $groupoptions = self::group_labels($selectedgroups);
         }
         $groupattrs = [
             'multiple' => true,
@@ -139,13 +136,15 @@ class compose_form extends \moodleform {
             'noselectionstring' => get_string('anycohort', 'local_emailstudents'),
         ]);
 
-        $mform->addElement(
-            'select',
-            'lastaccess',
-            get_string('lastaccessfilter', 'local_emailstudents'),
-            helper::lastaccess_options()
-        );
-        $mform->addHelpButton('lastaccess', 'lastaccessfilter', 'local_emailstudents');
+        if ($access->can_see_core('lastaccess')) {
+            $mform->addElement(
+                'select',
+                'lastaccess',
+                get_string('lastaccessfilter', 'local_emailstudents'),
+                helper::lastaccess_options()
+            );
+            $mform->addHelpButton('lastaccess', 'lastaccessfilter', 'local_emailstudents');
+        }
 
         // Refine: progress, completion, grades, activity and profile.
         $mform->addElement('header', 'hdrrefine', get_string('step_refine', 'local_emailstudents'));
@@ -184,8 +183,10 @@ class compose_form extends \moodleform {
         $mform->hideIf('grade', 'gradeop', 'eq', '');
         $mform->addHelpButton('gradegroup', 'gradefilter', 'local_emailstudents');
 
-        $mform->addElement('select', 'courseinactive', $str('courseinactivefilter'), helper::courseinactive_options());
-        $mform->addHelpButton('courseinactive', 'courseinactivefilter', 'local_emailstudents');
+        if ($access->can_see_core('lastaccess')) {
+            $mform->addElement('select', 'courseinactive', $str('courseinactivefilter'), helper::courseinactive_options());
+            $mform->addHelpButton('courseinactive', 'courseinactivefilter', 'local_emailstudents');
+        }
 
         $mform->addElement('select', 'enrolwindow', $str('enrolwindowfilter'), helper::enrolwindow_options());
 
@@ -196,14 +197,8 @@ class compose_form extends \moodleform {
             foreach ($DB->get_records('assign', ['course' => $courseid], 'name', 'id, name') as $a) {
                 $assignoptions[$a->id] = format_string($a->name, true, ['context' => $context]);
             }
-        } else if ($selectedassign) {
-            [$insql, $inparams] = $DB->get_in_or_equal($selectedassign);
-            foreach (
-                $DB->get_records_sql("SELECT a.id, a.name, c.shortname FROM {assign} a JOIN {course} c ON c.id = a.course
-                                            WHERE a.id $insql", $inparams) as $a
-            ) {
-                $assignoptions[$a->id] = format_string($a->shortname) . ': ' . format_string($a->name);
-            }
+        } else {
+            $assignoptions = self::assignment_labels($selectedassign);
         }
         $assignattrs = [
             'multiple' => true,
@@ -224,16 +219,19 @@ class compose_form extends \moodleform {
             'noselectionstring' => $str('anyenrolmethod'),
         ]);
 
-        $profile = [
-            $mform->createElement('select', 'profilefield', '', helper::profile_field_options()),
-            $mform->createElement('select', 'profileop', '', ['is' => $str('op_is'), 'contains' => $str('op_contains')]),
-            $mform->createElement('text', 'profilevalue', '', ['size' => 18, 'placeholder' => $str('profilevalue')]),
-        ];
-        $mform->addGroup($profile, 'profilegroup', $str('profilefilter'), '', false);
-        $mform->setType('profilevalue', PARAM_TEXT);
-        $mform->hideIf('profileop', 'profilefield', 'eq', '');
-        $mform->hideIf('profilevalue', 'profilefield', 'eq', '');
-        $mform->addHelpButton('profilegroup', 'profilefilter', 'local_emailstudents');
+        $profileoptions = helper::profile_field_options($access);
+        if (count($profileoptions) > 1) {
+            $profile = [
+                $mform->createElement('select', 'profilefield', '', $profileoptions),
+                $mform->createElement('select', 'profileop', '', ['is' => $str('op_is'), 'contains' => $str('op_contains')]),
+                $mform->createElement('text', 'profilevalue', '', ['size' => 18, 'placeholder' => $str('profilevalue')]),
+            ];
+            $mform->addGroup($profile, 'profilegroup', $str('profilefilter'), '', false);
+            $mform->setType('profilevalue', PARAM_TEXT);
+            $mform->hideIf('profileop', 'profilefield', 'eq', '');
+            $mform->hideIf('profilevalue', 'profilefield', 'eq', '');
+            $mform->addHelpButton('profilegroup', 'profilefilter', 'local_emailstudents');
+        }
 
         if ($sitelevel) {
             foreach (
@@ -378,6 +376,101 @@ class compose_form extends \moodleform {
     }
 
     /**
+     * Add labels for groups and assignments picked in an ajax search, so a submitted form shows them again.
+     *
+     * The values are read from the form, which copes with an empty autocomplete (it submits a
+     * placeholder string rather than an array).
+     */
+    public function definition_after_data() {
+        parent::definition_after_data();
+        $mform = $this->_form;
+        if (!empty($this->_customdata['courseid'])) {
+            // In a course every option is already listed.
+            return;
+        }
+        foreach (['groups' => 'group_labels', 'assignments' => 'assignment_labels'] as $name => $labels) {
+            if (!$mform->elementExists($name)) {
+                continue;
+            }
+            $element = $mform->getElement($name);
+            // Ajax autocompletes add unknown submitted values with the bare id as label; give them a name.
+            foreach (self::$labels(self::submitted_ids($mform->getSubmitValue($name))) as $id => $label) {
+                $element->removeOption($id);
+                $element->addOption($label, $id);
+            }
+        }
+    }
+
+    /**
+     * Positive integer ids from a submitted autocomplete value (array, single value or placeholder string).
+     *
+     * @param mixed $value
+     * @return int[]
+     */
+    public static function submitted_ids($value): array {
+        if ($value === null || $value === '' || $value === false) {
+            return [];
+        }
+        $ids = [];
+        foreach ((array) $value as $one) {
+            if (is_scalar($one) && preg_match('/^\d+$/', (string) $one)) {
+                $ids[] = (int) $one;
+            }
+        }
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * "Course: group" labels for group ids.
+     *
+     * @param int[] $ids
+     * @return string[] id => label
+     */
+    protected static function group_labels(array $ids): array {
+        global $DB;
+        $ids = self::submitted_ids($ids);
+        if (!$ids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'grp');
+        $out = [];
+        $rs = $DB->get_recordset_sql("SELECT g.id, g.name, c.shortname
+                                        FROM {groups} g
+                                        JOIN {course} c ON c.id = g.courseid
+                                       WHERE g.id $insql", $params);
+        foreach ($rs as $r) {
+            $out[$r->id] = format_string($r->shortname) . ': ' . format_string($r->name);
+        }
+        $rs->close();
+        return $out;
+    }
+
+    /**
+     * "Course: assignment" labels for assignment ids.
+     *
+     * @param int[] $ids
+     * @return string[] id => label
+     */
+    protected static function assignment_labels(array $ids): array {
+        global $DB;
+        $ids = self::submitted_ids($ids);
+        if (!$ids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'asg');
+        $out = [];
+        $rs = $DB->get_recordset_sql("SELECT a.id, a.name, c.shortname
+                                        FROM {assign} a
+                                        JOIN {course} c ON c.id = a.course
+                                       WHERE a.id $insql", $params);
+        foreach ($rs as $r) {
+            $out[$r->id] = format_string($r->shortname) . ': ' . format_string($r->name);
+        }
+        $rs->close();
+        return $out;
+    }
+
+    /**
      * Validation.
      *
      * @param array $data
@@ -414,10 +507,11 @@ class compose_form extends \moodleform {
         $filters = recipients::normalise($data, (int) $this->_customdata['courseid'], (int) $USER->id);
         $count = recipients::count($filters);
         $max = (int) get_config('local_emailstudents', 'maxrecipients');
+        $countfield = $this->_form->elementExists('lastaccess') ? 'lastaccess' : 'roles';
         if ($count === 0) {
-            $errors['lastaccess'] = get_string('norecipients', 'local_emailstudents');
+            $errors[$countfield] = get_string('norecipients', 'local_emailstudents');
         } else if ($max > 0 && $count > $max) {
-            $errors['lastaccess'] = get_string(
+            $errors[$countfield] = get_string(
                 'toomanyrecipients',
                 'local_emailstudents',
                 (object) ['count' => $count, 'max' => $max]

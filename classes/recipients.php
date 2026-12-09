@@ -102,6 +102,16 @@ class recipients {
         if ($filters['completion'] !== 'complete') {
             $filters['completedfrom'] = $filters['completedto'] = 0;
         }
+        // Only fields the sender may see can be filtered on, or the filter would reveal hidden values.
+        $access = local\field_access::for_course($courseid, $userid);
+        $profileoptions = helper::profile_field_options($access);
+        if ($filters['profilefield'] !== '' && !array_key_exists($filters['profilefield'], $profileoptions)) {
+            $filters['profilefield'] = '';
+        }
+        if (!$access->can_see_core('lastaccess')) {
+            $filters['lastaccess'] = 0;
+            $filters['courseinactive'] = 0;
+        }
         if ($filters['profilefield'] === '' || $filters['profilevalue'] === '') {
             $filters['profilefield'] = '';
             $filters['profilevalue'] = '';

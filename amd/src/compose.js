@@ -26,6 +26,8 @@ import Ajax from 'core/ajax';
 import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import {getString} from 'core/str';
+import Notification from 'core/notification';
+import Templates from 'core/templates';
 
 const FILTERS = ['audience', 'categories', 'subcats', 'courses', 'groups', 'cohorts', 'roles', 'lastaccess',
     'completion', 'completedfrom', 'completedto', 'progressop', 'progress', 'gradeop', 'grade', 'courseinactive',
@@ -63,18 +65,6 @@ const readFilters = (form) => {
         }
     }
     return out;
-};
-
-/**
- * Escape text for HTML.
- *
- * @param {String} text
- * @returns {String}
- */
-const esc = (text) => {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 };
 
 /**
@@ -118,9 +108,9 @@ const refresh = (form, courseid) => {
         }
         const people = document.querySelector('[data-lbe-people]');
         if (people) {
-            people.innerHTML = result.sample.map((p) => '<li><span class="lbe-avatar">' + esc(p.initials) + '</span>' +
-                '<span class="lbe-person"><span class="lbe-person-name">' + esc(p.fullname) + '</span>' +
-                '<span class="lbe-person-email">' + esc(p.email) + '</span></span></li>').join('');
+            Templates.renderForPromise('local_emailstudents/recipient_sample', {people: result.sample})
+                .then(({html, js}) => Templates.replaceNode(people, html, js))
+                .catch(Notification.exception);
         }
         const more = document.querySelector('[data-lbe-more]');
         if (more) {
@@ -213,18 +203,13 @@ const confirmSend = async(form, button) => {
  */
 const askTemplateName = async(form, button, canshare) => {
     const subject = form.querySelector('[data-lbe-field="subject"]')?.value || '';
-    const [title, label, share, save] = await Promise.all([
+    const [title, save] = await Promise.all([
         getString('saveastemplate', 'local_emailstudents'),
-        getString('templatename', 'local_emailstudents'),
-        getString('templateshare', 'local_emailstudents'),
         getString('save', 'core'),
     ]);
     const modal = await ModalSaveCancel.create({
         title: title,
-        body: '<label class="lbe-modal-label" for="lbe-tplname">' + esc(label) + '</label>' +
-            '<input type="text" class="form-control lbe-modal-input" id="lbe-tplname" maxlength="255" value="' +
-            esc(subject).replace(/"/g, '&quot;') + '">' +
-            (canshare ? '<label class="lbe-modal-check"><input type="checkbox" id="lbe-tplshare"> ' + esc(share) + '</label>' : ''),
+        body: Templates.render('local_emailstudents/template_name_form', {subject: subject, canshare: canshare}),
         buttons: {save: save},
         removeOnClose: true,
         show: true,

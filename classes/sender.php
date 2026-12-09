@@ -85,7 +85,8 @@ class sender {
         $senderuser = !empty($message->senderid) ? $DB->get_record('user', ['id' => $message->senderid]) : null;
         $this->personaliser = new personaliser(
             $message->subject . ' ' . $this->bodyhtml . ' ' . $this->footer,
-            $senderuser ?: null
+            $senderuser ?: null,
+            new local\field_access(\context::instance_by_id($message->contextid), (int) ($message->senderid ?? 0))
         );
     }
 
